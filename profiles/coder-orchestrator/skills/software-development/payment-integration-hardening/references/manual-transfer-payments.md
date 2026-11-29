@@ -12,7 +12,9 @@ Use for member-uploaded transfer receipts that staff review before fulfillment.
 ## Receipt handling
 
 - Enforce request and file size limits server-side; do not rely on browser MIME or `accept`.
-- Validate a narrow extension, signature/container structure, and decodability. Generate the storage key server-side, use a private non-static directory, restrictive permissions, basename defense, `nosniff`, `no-store`, and a restrictive CSP for inline display.
+- Validate the exact approved media set. For image-only receipts, content-sniff and fully decode JPEG/PNG/WebP; magic bytes or truncated header-only fixtures are not valid evidence. Do not silently broaden the contract to PDF.
+- Generate the storage key server-side, use a private non-static directory, restrictive permissions, basename defense, `nosniff`, `no-store`, and a restrictive CSP for inline display.
+- Keep receipt readership no broader than review authority: uploader plus the roles that can approve/reject. A generic manager role must not gain access when review is admin-only.
 - A protected `<img src>` cannot attach a bearer token. In bearer-auth SPAs, fetch the receipt through the authenticated API client, convert it to a blob/object URL, and revoke the URL when done. Plain image URLs are acceptable only under an explicitly verified same-origin cookie contract.
 - Treat filesystem and database persistence as a distributed transaction. Stage the new file, commit the metadata transition, atomically promote it, and retain enough state for crash recovery/orphan cleanup. Check crash windows both after DB commit and before old-file deletion.
 - Stream or serve the file without unnecessary full-memory duplication where practical; preserve the size check against stored metadata.

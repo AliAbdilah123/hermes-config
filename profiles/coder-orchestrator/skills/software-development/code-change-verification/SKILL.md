@@ -9,7 +9,7 @@ Use before release. First honor [delivery-scope overrides](references/delivery-s
 
 ## Verification fallbacks
 
-Generated `dist/` needs integration tests. References: [fallbacks](references/ad-hoc-verification-evidence.md), [mixed](references/mixed-go-web-verification.md), [mutations](references/optimistic-full-stack-mutations.md), [dirty tree](references/dirty-worktree-surgical-commit.md), [public E2E](references/public-e2e-route-and-selector-drift.md), [analytics filters](references/shared-analytics-filter-verification.md), [PWA](references/offline-first-web-verification.md).
+Focused references: [fallbacks](references/ad-hoc-verification-evidence.md), [mixed stacks](references/mixed-go-web-verification.md), [dirty trees](references/dirty-worktree-surgical-commit.md), [public E2E](references/public-e2e-route-and-selector-drift.md), [evidence integrity](references/e2e-evidence-integrity.md), and [PWA](references/offline-first-web-verification.md).
 
 If metadata misses a real project check (for example `make check`):
 

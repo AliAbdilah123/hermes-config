@@ -7,7 +7,7 @@ description: Implementing real features in an existing full-stack project, espec
 
 Use this skill for full-stack delivery backed by execution evidence.
 
-References: [artifact fidelity](references/canonical-frontend-artifact-fidelity.md), [delegated greenfield verification](references/delegated-greenfield-verification.md), [localized seeded-app delivery](references/localized-seeded-app-delivery.md), and [profile-owned resource actions](references/profile-owned-resource-actions.md) for privileged creation on another user's behalf.
+References: [artifact fidelity](references/canonical-frontend-artifact-fidelity.md), [delegated verification](references/delegated-greenfield-verification.md), [localized delivery](references/localized-seeded-app-delivery.md), [profile-owned actions](references/profile-owned-resource-actions.md), and [versioned SQLite migrations](references/versioned-sqlite-feature-migrations.md).
 
 ## Focused verification references
 

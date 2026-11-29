@@ -56,6 +56,13 @@ When clicking Pay fails immediately and server logs show the quote request but n
 
 If the provider may have created an invoice but the response was lost, malformed, timed out, or failed to persist locally, a retry must first query the provider by the stored external purchase ID. Validate and adopt a matching invoice before attempting creation again. Do not guess unsupported idempotency headers.
 
+Reconciliation is a hard branch, not a best-effort prelude to another create:
+
+- A transport error, non-2xx response, or malformed lookup response must leave the intent retryable and stop the current create attempt. Never fall through to POST after an inconclusive lookup.
+- Adoption requires exact, non-empty matches for invoice ID, external ID, amount, currency, owner/intent, and an allowed provider status. Missing fields are mismatches, not wildcards.
+- Scope client idempotency locally by owner plus immutable intent, but derive the provider-facing key from a durable globally unique identity such as the persisted checkout ID. Raw client keys may repeat across users and collide in an account-wide provider namespace.
+- Persist checkout-to-resource mappings before provider creation. A paid callback must finalize those exact resources through the canonical settlement/fulfillment transaction; changing only checkout status is not fulfillment.
+
 ## Verification matrix
 
 - missing/wrong callback token rejected;
@@ -74,8 +81,24 @@ If the provider may have created an invoice but the response was lost, malformed
 - mixed package fulfills all entries or none;
 - return page never shows premature success.
 
+## Generated implementation release gate
+
+A coding agent's completion summary and green legacy suite are not release evidence. Before deployment:
+
+1. Build a requirement-to-evidence matrix covering data model, API, authorization, UI reachability, focused tests, and public E2E for every requested payment behavior.
+2. Inspect the actual diff before accepting the agent's claims. A route or table without a usable UI, ownership checks, or fulfillment path is incomplete.
+3. Require an independent read-only review against the approved plan. Feed every numbered finding back into implementation and re-review the resulting code; do not accept a prose resolution map as proof.
+4. Treat unchanged E2E counts as a warning when scope expanded. Legacy tests passing proves compatibility, not coverage of new flows.
+5. Trace durable intent → selected-item mapping → provider verification → canonical exactly-once settlement → entitlement/UI persistence. A callback that only changes a checkout status is a critical failure.
+6. Verify idempotent replay is scoped to owner and immutable intent. Never return a stored provider URL from a caller-supplied key alone.
+7. Test adversarial amounts, currencies, ownership, duplicate/concurrent callbacks, receipt authorization, and public/private projection leakage—not only missing credentials and HTTP success.
+
+See `references/generated-payment-implementation-review.md` for the compact release checklist.
+
 ## Evidence and reporting
 
 Report targeted checks separately from baseline suite/lint failures. Compare the same broad command on a clean baseline before calling failures regressions. For nontechnical stakeholders, lead with a short verdict and a concise `Problem | Solution` table; keep state-machine and SQL detail optional.
 
 See `references/xendit-go-sqlite.md` for a concrete Xendit/Go/SQLite checklist, `references/pending-expiry-and-resume.md` for provider-truth expiry, reconciliation scheduling, owner-only invoice links, and purchase-surface tests, `references/preview-safe-local-checkout.md` for explicitly gated providerless preview checkout, strict TDD, public-chain gates, and verification-script hygiene, and `references/manual-transfer-payments.md` for multi-tenant manual-transfer receipt review, filesystem/DB crash windows, resubmission intent, and bearer-auth receipt delivery.
+
+For fail-closed ambiguous-create recovery, exact resumable-invoice adoption, provider-global idempotency, and full-decoder receipt validation, use `references/provider-invoice-adoption-and-proof-integrity.md`.
