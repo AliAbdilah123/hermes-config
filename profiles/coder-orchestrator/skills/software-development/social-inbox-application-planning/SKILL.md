@@ -131,6 +131,20 @@ When configuration questions precede implementation approval, answer them direct
 - Keep manual/core workflows available independently of social identity registration.
 - Model replacement explicitly; a clean default is delete the current identity, then register the replacement anew.
 
+## Customer-owned account inboxes
+
+Distinguish a dedicated app-owned inbox from an omnichannel SaaS where each workspace authorizes its own provider accounts. For the customer-owned model:
+
+- Bind OAuth state to both the authenticated user and selected workspace; make it random, expiring, and single-use.
+- Decide account cardinality explicitly. If a workspace may connect multiple accounts, do not add `UNIQUE(workspace_id, platform)`; instead enforce global provider ownership with `UNIQUE(platform, provider_account_id)` and index `workspace_id` for account-scoped listing/filtering.
+- Scope conversations by connected account plus stable participant ID, not participant username alone. The same sender contacting two connected accounts must produce distinct conversations.
+- Resolve inbound routing from the webhook recipient/provider account ID to the owning workspace before creating contacts, conversations, or messages.
+- Make account identity visible in conversation lists, filters, details, and outbound-reply selection so multi-account workspaces cannot reply through the wrong account.
+- Disconnecting one account must not disable or delete sibling accounts in the workspace; preserve historical conversations according to the product retention policy.
+- Store per-account token expiry, scopes, webhook-subscription status, and diagnostics. Never represent workspace-wide readiness as healthy merely because one sibling account is healthy.
+
+A development-only simulator may unblock authenticated UI, isolation, and idempotency testing before live provider credentials are available, but it must be behind an explicit configuration flag and visibly/API-distinct from real provider readiness. Never use simulated delivery as evidence that OAuth, webhook subscription, signed transport, or outbound provider delivery works.
+
 ## Plan deliverable
 
 Include:

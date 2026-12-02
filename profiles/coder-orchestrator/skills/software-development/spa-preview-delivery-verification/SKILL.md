@@ -99,6 +99,8 @@ For standalone review HTML published through an `/prd/` or similar alias, HTTP 2
 
 ## Supporting detail
 
+For auth/provider failures where local env, generated artifacts, Worker secrets, and live behavior may differ, use `references/framework-env-and-deployment-boundaries.md`; it covers framework-specific env prefixes, build-root discovery, safe provider comparison, and evidence boundaries.
+
 See `references/subpath-spa-proof-checklist.md` for a concise reusable verification checklist and evidence format.
 
 For a root-mounted SPA whose assets all return `200` but whose client router reports a valid route as not found after a legacy subpath deployment, use `references/root-mounted-spa-stale-base-build.md`; it covers stale compiled base/route metadata, clean artifact rebuilds, and browser-console verification.
