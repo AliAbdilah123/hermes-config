@@ -16,6 +16,6 @@ Light POS: backend owns/stores receipt OCR; frontend uses same-origin prefill. P
 §
 SocialZen Project is a container for multiple independently scheduled posts and project-scoped batch AI image/video generation.
 §
-Discord project defaults unless stated otherwise: #p-sproutly-learning=Sproutly Learning; #p-general-agent=general-agent.
+Discord project defaults unless stated: #p-sproutly-learning=Sproutly Learning; #p-general-agent=general-agent; #p-kaspilot=fintrack-ai-lite (kaspilot).
 §
 designs.ahsanworks.com = self-hosted OpenDesign (nginx basic-auth, :7461); repo /home/ubuntu/projects/open-design.

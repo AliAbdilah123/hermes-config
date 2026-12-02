@@ -114,9 +114,15 @@ When a worktree is intended to be a separately running application rather than o
 
 When a user corrects a preview proposal's default or lifecycle rule, update the canonical source and public review artifact everywhere: goal, architecture, task steps, API semantics, acceptance criteria, E2E, headings, badges, and open questions. Treat the correction as confirmed, preserve the implementation gate, and verify the public artifact contains the corrected phrase while the rejected assumption is absent; HTTP 200 alone is insufficient.
 
+## Framework-specific references
+
+- For Next.js + Supabase previews behind systemd/nginx, including build-time public env names, systemd Node/PATH selection, CDN diagnosis, and OAuth callback allowlisting, see `references/nextjs-supabase-systemd-preview.md`.
+
 ## Pitfalls
 
 - Sharing a preview backed by a terminal/background process that exits with the agent session.
+- Assuming systemd resolves the same Node/npm pair as the interactive shell; verify the explicit runtime path before publishing.
+- Guessing Supabase environment variable names from convention instead of inspecting the repository's client, server, and middleware modules.
 - Calling a preview functional after checking only its login page.
 - Updating one i18n key while duplicate active keys retain rejected numbered labels such as section-spec prefixes.
 - Reusing a cached hashed asset and assuming rsync invalidates CDN content.
