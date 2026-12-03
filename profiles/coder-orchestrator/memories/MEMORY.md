@@ -1,6 +1,6 @@
 Social Notes supports Reels and ordered carousels. Webhooks store only original media URL+ID, never fetch media. Note Details lazily fetches/caches missing data, degrades gracefully, and retries later.
 §
-Default project URL: https://dev-{slug}.ahsanworks.com, mounted at `/` with no user-visible `/projects/...`, unless specified. Exceptions: selfflow.ahsanworks.com and shareexpense.ahsanworks.com, also root-mounted.
+Project URLs: https://dev-{slug}.ahsanworks.com at `/`; exceptions selfflow.ahsanworks.com, shareexpense.ahsanworks.com. Kaspilot: systemd/nginx dev-kaspilot.ahsanworks.com :8144, isolated Test kaspilot Supabase; no Cloudflare deploy.
 §
 Non-project links (PRDs, docs, etc.) use https://dev.ahsanworks.com. PRD/docs files: /usr/share/nginx/html/prds/, mode 644.
 §
@@ -16,6 +16,6 @@ Light POS: backend owns/stores receipt OCR; frontend uses same-origin prefill. P
 §
 SocialZen Project is a container for multiple independently scheduled posts and project-scoped batch AI image/video generation.
 §
-Discord project defaults unless stated: #p-sproutly-learning=Sproutly Learning; #p-general-agent=general-agent; #p-kaspilot=fintrack-ai-lite (kaspilot).
+Projects: #p-sproutly-learning=Sproutly Learning; #p-general-agent=general-agent; #p-kaspilot=fintrack-ai-lite.
 §
 designs.ahsanworks.com = self-hosted OpenDesign (nginx basic-auth, :7461); repo /home/ubuntu/projects/open-design.

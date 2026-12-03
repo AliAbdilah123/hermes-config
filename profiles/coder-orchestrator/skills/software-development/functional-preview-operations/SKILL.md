@@ -114,12 +114,20 @@ When a worktree is intended to be a separately running application rather than o
 
 When a user corrects a preview proposal's default or lifecycle rule, update the canonical source and public review artifact everywhere: goal, architecture, task steps, API semantics, acceptance criteria, E2E, headings, badges, and open questions. Treat the correction as confirmed, preserve the implementation gate, and verify the public artifact contains the corrected phrase while the rejected assumption is absent; HTTP 200 alone is insufficient.
 
+## Supabase projects missing a baseline migration
+
+When a repository contains only incremental Supabase migrations and a new preview project is empty, do not mark historical migrations as applied or point the preview at production. Reconstruct a minimal baseline from application contracts, later migrations, and read-only schema metadata; independently review it; then prove it with a real clean replay on the preview project. Final migration state matters: later storage updates can undo MIME fixes, and table locks may require an explicit top-level transaction. After replay, require exact local/remote migration parity before publishing.
+
+For the detailed reconstruction, security, replay-resume, systemd environment, and authenticated E2E checklist, see `references/supabase-empty-project-baseline-and-preview-cutover.md`.
+
 ## Framework-specific references
 
 - For Next.js + Supabase previews behind systemd/nginx, including build-time public env names, systemd Node/PATH selection, CDN diagnosis, and OAuth callback allowlisting, see `references/nextjs-supabase-systemd-preview.md`.
 
 ## Pitfalls
 
+- Letting hard-coded `Environment=NEXT_PUBLIC_*` entries in a systemd unit override preview values from its `EnvironmentFile`; remove duplicate overrides, rebuild, restart, and verify the public authenticated flow.
+- Treating source-regex schema checks as migration execution evidence; they are contracts, while the release gate is a clean replay against the explicitly identified preview project.
 - Sharing a preview backed by a terminal/background process that exits with the agent session.
 - Assuming systemd resolves the same Node/npm pair as the interactive shell; verify the explicit runtime path before publishing.
 - Guessing Supabase environment variable names from convention instead of inspecting the repository's client, server, and middleware modules.
