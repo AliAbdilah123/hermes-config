@@ -1,6 +1,6 @@
-Delivery: small fixes now; plan complex work first. Ordered plans gate work. Every implementation: rebuild/restart, deploy, public E2E, commit, push; READY only after E2E. Final: link, commit, push.
+Delivery: small fixes now; plan complex work first. Implementations require rebuild/restart, deploy, public E2E, changelog, commit, push; READY only after E2E. Prefer test DBs for schema changes.
 §
-Coding: always use Codex for implementation; concise; no Docker; ask before worktrees. UI: shadcn/Radix/Base or specialist libraries; accessible, editable; one standout moment/page.
+Coding: always use Codex; concise; no Docker; ask before worktrees. UI: shadcn/Radix/Base primitives + purposeful Magic UI effects; accessible/editable; one standout moment/page.
 §
 Komuna: “Simple product” is optional/default None; owned vouchers save without checkout and must persist/reselect after reload/edit. Simple forms hide manager/custom/stale values. Discovery keeps pricing/visibility. Exact visuals need public E2E.
 §
