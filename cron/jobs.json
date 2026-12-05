@@ -27,7 +27,7 @@
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-06-28T16:43:05.667937+00:00",
-      "next_run_at": "2026-12-05T02:00:00+00:00",
+      "next_run_at": "2026-12-06T02:00:00+00:00",
       "last_run_at": "2026-12-04T02:01:27.115731+00:00",
       "last_status": "ok",
       "last_error": null,
@@ -63,7 +63,7 @@
       "schedule_display": "0 9 * * *",
       "repeat": {
         "times": null,
-        "completed": 158
+        "completed": 159
       },
       "enabled": true,
       "state": "scheduled",
@@ -71,7 +71,7 @@
       "paused_reason": null,
       "created_at": "2026-06-28T16:55:33.111911+00:00",
       "next_run_at": "2026-12-05T09:00:00+00:00",
-      "last_run_at": "2026-12-03T09:00:48.753509+00:00",
+      "last_run_at": "2026-12-04T09:01:02.740188+00:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -87,5 +87,5 @@
       "fire_claim": null
     }
   ],
-  "updated_at": "2026-12-04T09:00:58.535115+00:00"
+  "updated_at": "2026-12-05T02:00:09.175789+00:00"
 }
