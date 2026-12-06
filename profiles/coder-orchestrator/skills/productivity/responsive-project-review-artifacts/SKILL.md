@@ -78,6 +78,17 @@ When the user asks to make one artifact or section look like another:
 
 ## Verification Pitfalls
 
+### Requirement reversals must be propagated holistically
+
+When a stakeholder changes a foundational invariant (for example, many resources per identity becomes exactly one resource per identity), do not patch only the sentence they mentioned:
+
+1. Inspect the current canonical artifact before answering whether it was updated; never infer completion from an earlier attempted edit or summary.
+2. Build a propagation list covering hero copy, package summary, decisions, data model constraints, routing, RPCs/error codes, migration, implementation surfaces, tests, operations, acceptance criteria, and approval gate.
+3. Remove superseded architecture rather than retaining it as an unexplained option. Search explicitly for stale route names, selectors/default preferences, old limits, obsolete identifiers, invitation identity fields, and tests based on the prior model.
+4. Preserve internal identifiers when still needed for relationships, authorization, storage, admin, and audit, while separately removing unnecessary user-facing routes or selection concepts.
+5. Run positive assertions for the revised invariant and negative assertions proving obsolete claims are absent. Parse the HTML, then fetch the public URL with cache busting and byte-compare it to the canonical source when static publication should be exact.
+6. Only say “updated” after those checks pass. If a previous response overstated completion, acknowledge it directly and finish the correction before reporting success.
+
 - A quoted heading may identify a rendered card or post section without existing verbatim in the checked-in source. Literal search alone is insufficient evidence that the requested UI is absent.
 - Verification run before the artifact edit becomes stale after the edit. Re-run the relevant canonical command after the final write, even when the artifact is documentation-only.
 - Fresh verification evidence can be command-sensitive. If the workspace/runtime explicitly requests a canonical command, run that exact command after the last edit (for example, `pnpm run build` rather than relying on a prior successful `npm run build`), even when both invoke the same package script.

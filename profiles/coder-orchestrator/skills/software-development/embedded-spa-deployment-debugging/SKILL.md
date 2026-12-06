@@ -27,7 +27,9 @@ For independently served static SPAs, separate the frontend artifact from the AP
 
 ## Standing post-implementation delivery gate
 
-When the user has established that implementations must be deployed, treat every completed implementation—not only explicit deployment requests—as requiring the full runtime cycle before reporting completion:
+When the user has established that implementations must be deployed, treat every completed implementation—not only explicit deployment requests—as requiring the full runtime cycle before reporting completion. Apply this gate proactively in the original implementation turn: inspect the project/user delivery convention before delegating work, and include deploy plus public verification in the task checklist. A request to “implement” does not narrow an established build → deploy → public-E2E workflow to source changes only.
+
+Do not send an interim “implemented and pushed” completion message while deployment remains outstanding. If deployment is blocked, report the work as incomplete and name the blocker rather than presenting Git push as delivery.
 
 1. Rebuild the production frontend artifact.
 2. Publish the complete clean artifact to the active serving directory.
