@@ -30,6 +30,16 @@ Trace the complete state and data path before editing. An inert control is often
 
 See `references/controlled-dialog-and-aggregate-query-failures.md` for concrete patterns.
 
+## Responsive sidebar and drawer checks
+
+- If the event handler changes state and `aria-expanded`, inspect the narrow-viewport CSS before changing React state ownership.
+- Trace grid track width, clipping, overflow, pointer events, positioning, width, and z-index together; a rail can be logically open but visually zero-width and inert.
+- Compare selector specificity. A plausible media-query override can exist and pass a source-text test while losing the cascade to a more specific base selector.
+- In browser verification, click the **visible opener**, not an off-screen collapse control that remains in the hidden rail DOM.
+- For production CSS changes, rebuild before restart and verify computed style plus bounding-box geometry at a mobile viewport; source assertions alone are insufficient.
+
+See `references/responsive-sidebar-overlay-verification.md` for the compact diagnosis, overlay contract, and verification ladder.
+
 ## Aggregate-query checks
 
 - Derive loading, error selection, and retry from the same role-aware set of enabled queries.
