@@ -148,6 +148,16 @@ If browser visual inspection is temporarily unavailable, publish only after focu
 
 ## Verification
 
+### Headless screenshot evidence
+
+A browser reporting that it wrote a screenshot is not visual verification. Sandboxed browser packages may resolve `/tmp` inside a private mount, leaving the printed path unavailable to file or vision tools.
+
+1. Write screenshots directly to a workspace-owned absolute path visible to subsequent tools, not `/tmp`.
+2. Confirm each image can be opened, then inspect it at the requested mobile and desktop viewport sizes.
+3. Label evidence precisely: HTTP 200 proves reachability; build/typecheck proves compilation; source assertions prove selected rules; “bytes written” proves screenshot generation only; image inspection proves rendered layout quality.
+4. If the image cannot be inspected, report visual verification as pending rather than green.
+5. Stage explicit implementation paths before committing so pre-existing generated or user-modified files stay uncommitted; verify final status after push.
+
 ### Standalone multi-variant prototypes
 
 When variants share JSON, CSS, or JavaScript, publish the complete dependency directory atomically and probe every shared asset at its final public URL. For runtime-generated controls, do not search static HTML for generated markup: verify the loader/script and dataset mechanically, then exercise the rendered control in a browser across every requested state.
