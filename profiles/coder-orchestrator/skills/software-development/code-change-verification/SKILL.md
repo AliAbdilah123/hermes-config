@@ -9,7 +9,7 @@ Use before release. First honor [delivery-scope overrides](references/delivery-s
 
 ## Verification fallbacks
 
-Focused references: [fallbacks](references/ad-hoc-verification-evidence.md), [mixed stacks](references/mixed-go-web-verification.md), [dirty trees](references/dirty-worktree-surgical-commit.md), [public E2E](references/public-e2e-route-and-selector-drift.md), [evidence integrity](references/e2e-evidence-integrity.md), and [PWA](references/offline-first-web-verification.md).
+Focused references: [fallbacks](references/ad-hoc-verification-evidence.md), [mixed stacks](references/mixed-go-web-verification.md), [dirty trees](references/dirty-worktree-surgical-commit.md), [public E2E](references/public-e2e-route-and-selector-drift.md), [evidence integrity](references/e2e-evidence-integrity.md), [public prototype deployment](references/public-prototype-deployment-verification.md), and [PWA](references/offline-first-web-verification.md).
 
 If metadata misses a real project check (for example `make check`):
 
