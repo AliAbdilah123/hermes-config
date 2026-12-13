@@ -61,7 +61,46 @@ For mobile hero simplification, verify at the breakpoint that the carousel is ab
 
 Before declaring a visual preview ready, capture fresh screenshots from the **exact public URL** at the requested desktop and mobile widths and inspect the pixels, not only DOM assertions.
 
+**Screenshots are advisory; measurements decide.** A vision model routinely invents elements that are not on the page, misreads a state as "still enabled", and misses real clipping. When a screenshot review contradicts what you believe the DOM does, settle it with measurement before editing CSS — `scripts/cdp-dom-probe.mjs` is a dependency-free CDP probe (Chromium + Node 22, no playwright/puppeteer install):
+
+```
+node scripts/cdp-dom-probe.mjs https://host/route 375 812 '#dispatch-item' 'nav'
+```
+
+It returns `scrollWidth > clientWidth`, the bounding box of every element bleeding past the viewport, and per-selector box/computed-style/`disabled`/`aria-disabled` values, exiting non-zero on overflow or console error. This is how you confirm or dismiss findings like "the nav item is clipped at 375px" or "this primary button still looks enabled" in one call instead of a screenshot round-trip.
+
+When the two disagree on *appearance*, measurement wins for geometry and state; the screenshot still wins for aesthetics and for effects no computed style captures. Fix real defects, then re-measure and re-screenshot — a fix for a small control can re-flow the header and create a new overlap that the earlier screenshot never showed.
+
+### Killing a mobile layout bug without guessing
+
+A clipped nav item, an empty-label pill, or a stray overlay band at 375px is a
+**flexbox/grid sizing** problem, not a design problem. Diagnose in this order:
+
+1. `min-width: 0` on flexible children that contain long unwrappable content
+   (labels, code, monospace slugs). Without it a flex/grid child refuses to
+   shrink below its min-content width and pushes siblings off-canvas.
+2. `overflow-x: auto` on wide data regions (tables, tab strips) with the
+   children at their natural width, instead of letting the page scroll.
+3. Wrap rather than clip tab strips once the label count exceeds the available
+   width — `flex-wrap: wrap` keeps every label readable and pushes content down
+   instead of off-screen.
+4. Reclaim vertical space by moving a wrapping nav to its own full-width row
+   instead of shrinking controls until their labels vanish.
+
+Verify with the probe above (`horizontalOverflow: false`, no entries in
+`bleed`), not by eyeballing a scaled screenshot. Also give a real
+`disabled`/`aria-disabled` treatment to primary buttons gated on selection —
+`opacity` on a filled accent button still reads as the strongest control on
+the page, so a disabled primary needs its fill replaced, not just dimmed.
+
 For iterative deployments, make every browser navigation use a unique cache-busting value and first verify the fetched public HTML references the expected final JS/CSS hashes. A fixed cache-buster can repeatedly serve an older HTML shell and produce stale screenshots even while newly emitted assets are live. If visual review contradicts source/deployment evidence, compare the exact loaded asset hash before editing again.
+
+**Be aware of CDN caching you do not control.** When the public host sits behind
+a CDN and the served CSS is still the old bytes after a service restart, the
+fix is to version the asset reference in the HTML (`app.css?v=<date>`) so the
+HTML itself busts the cache, and to bump it on every subsequent CSS/JS change.
+Verify by fetching the versioned URL and grepping for the specific new rule —
+"the file returns 200" says nothing about which bytes came back.
 
 Before requiring a console-clean public preview, give standalone/new SPAs an explicit favicon (a tiny inline SVG data URI is enough). Otherwise Chromium requests the host-level `/favicon.ico`; a missing favicon creates a noisy 404 that can fail an otherwise clean UI E2E. Diagnose console resource failures by recording `message.location().url` or the failed request URL before changing product code.
 

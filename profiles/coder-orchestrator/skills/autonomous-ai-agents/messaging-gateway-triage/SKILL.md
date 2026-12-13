@@ -86,3 +86,4 @@ PY
 ## References
 
 - `references/discord-linked-message-nonresponse.md` — compact case note for diagnosing a Discord message link that never appeared as an inbound gateway event.
+- `references/discord-parent-channel-project-context.md` — resolve “this project” from a Discord thread's parent channel before asking for clarification.

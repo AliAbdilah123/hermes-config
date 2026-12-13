@@ -18,7 +18,7 @@ Use when the user asks for a styled HTML report explaining what can be improved 
 3. Run independent audit tracks in parallel when useful: security/architecture and product/UX/operations. Require exact file and line evidence.
 4. Re-run the repository's existing checks directly in the project workdir. Passing checks are a baseline, not proof that uncovered security or workflow defects are absent.
 5. Rank findings by user impact and risk. Put production blockers first, then trust/workflow gaps, then maintainability and polish.
-6. Create one self-contained responsive HTML artifact in the project's `docs/` directory. Include:
+6. Create one self-contained responsive HTML artifact in the project's `docs/` directory. When the supplied source document contains screenshots, extract and place them beside the findings they evidence; follow `references/review-artifact-publication-permissions-and-visual-qa.md` for document-order mapping, honest captions, full-size links, and image-count verification. Include:
    - clear executive summary;
    - prioritized findings with evidence;
    - concrete next action for each finding;
@@ -32,8 +32,8 @@ Use when the user asks for a styled HTML report explaining what can be improved 
    - Deploy with deletion and explicit web-readable permissions (directories `755`, files `644`) so removed documents do not linger and nginx cannot return `403`.
    - Verify the index and **every linked document** publicly with a cache-busting query. Require HTTP 200, expected content type (`text/html` for the hub and normally `text/plain` for raw Markdown), non-empty bodies, and representative content—not only the directory root.
 8. Run an artifact-specific self-check after writing it (viewport, theme or color-scheme behavior, breakpoints, reduced motion, expected links/findings). Then run the relevant project verification again after the changed artifact so verification evidence is fresh.
-9. Before committing, inspect the changed paths and keep the report concise, KISS, and consistent with surrounding repository conventions. Commit and push only the intended artifact.
-10. Final response must include the public report URL, the project's public URL when known, the checks that actually passed, and the commit identifier.
+9. Before committing, inspect the changed paths and keep the report concise, KISS, and consistent with surrounding repository conventions. Check `git remote -v` before promising or attempting delivery. Commit only the intended artifact; push when a destination is configured. If no remote exists, preserve the local commit and report the missing push destination precisely—do not describe the artifact as pushed.
+10. Final response must include the public report URL, the project's public URL when known, the checks that actually passed, and the commit identifier. Distinguish independent outcomes explicitly: public document publication may succeed even when repository push is unavailable.
 
 ## Evidence Rules
 
@@ -99,8 +99,24 @@ When a stakeholder changes a foundational invariant (for example, many resources
 
 - When a review artifact is generated from canonical Markdown and later amended (appending new sections rather than a holistic rewrite), do **not** convert only the appended fragment with a bare `markdown.markdown(...)` call and splice it into the existing HTML. Plain `markdown` emits no heading `id` attributes, so the new section's headings lose the `id` slugs that TOC anchor links depend on (and `tables`/`fenced_code` extensions are not reapplied to the fragment). Either regenerate the whole HTML from the full Markdown source (so slugification and extensions apply uniformly), or re-apply the exact same slug/extensions pipeline to every injected heading. After either path, verify each injected heading carries its `id` and that the matching TOC link resolves — a public HTTP 200 does not catch a dangling anchor.
 
+## Library-Usage Explainers
+
+When the user asks "how is library/integration X used for each feature in project Y", that is a source-backed explainer, not a defect audit. The reader must be able to answer: what does the library do, what does my app do, and where is each proven.
+
+1. Read the upstream README/docs **at the pinned version** first and extract its advertised capability list. That list becomes the checklist you must answer for every item: used, or deliberately not used.
+2. Read the real integration source end to end — runtime/wiring module, server entry, run manager, store, client. `file:line` from those files is the evidence.
+3. Lead with an **ownership boundary** section (library-provided vs application-owned) before any feature walkthrough. It prevents the reader attributing app behavior to the library, and vice versa.
+4. Diagram the **real code path** (request → session → stream → interruption → decision → resume → persist), not the generic architecture picture from the library's docs.
+5. Include an **evidence matrix**: feature, used?, owner, `file:line`. Mark unused capabilities explicitly with a status pill and a one-line reason — "what are we not using?" is the most common next question and silence reads as an oversight.
+6. Separate **runtime state from application state** in the persistence section. Conflating them produces exactly the wrong follow-up ("can we just swap the state dir for a database?").
+7. State limits honestly: what demo/simulated mode does not exercise, what lives in memory and dies on restart, what is not validated at runtime. An explainer that lists only strengths is not trusted.
+8. Close with phased next steps, each tagged with whether it needs new infrastructure.
+
+The deliverable is long-form; keep it scannable with a sticky TOC, numbered sections, and code excerpts trimmed to the lines that carry the claim. Verify as in the main workflow — source exists, published route returns HTTP 200 with an exact body match, plus deterministic HTML assertions for viewport/theme/reduced-motion hooks.
+
 ## Supporting References
 
+- See `references/qa-notes-to-improvement-plan.md` when stakeholder QA notes mix successful checks, questions, disabled controls, empty data, confirmed defects, and roadmap ideas; it covers evidence classification, minimum plan shape, and verification targets.
 - See `references/open-design-vps-artifact-retrieval.md` when an authenticated OpenDesign URL is backed by a project stored on the same VPS; it covers `OD_DATA_DIR`, canonical artifact paths, conversation verification, and stale Next.js cache pitfalls.
 - See `references/static-shell-backend-runtime-audit.md` when a deployed static frontend returns 200 but API-backed flows fail; it covers proxy/upstream/service tracing, bootstrap cycles, and conservative readiness classification.
 - See `references/evidence-backed-improvement-audit.md` for the compact audit rubric and report content pattern.

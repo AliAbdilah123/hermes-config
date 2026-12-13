@@ -50,6 +50,17 @@ Do not repeatedly retry an unverified setup. Move up the ladder only after a con
 - No dead air, loading waits, secrets, unrelated windows, or unsupported success claims.
 - The final frame clearly shows the promised completion state.
 
+## Composition rules that survived visual review
+
+- **Never burn subtitles over the app.** Shrinking the font never fixes obstruction; reserve a top label band and a bottom caption band, and letterbox the screenshot between them in the canvas ink colour (`color=white` letterboxing reads as a layout bug).
+- **Timing comes from the audio.** Render each scene's narration first, set `dur = max(5s, audio + 1.4s)`, pad/trim the audio to that duration, and cut the segment with `-shortest`. Hand-authored `.srt` timestamps drift and end up describing the wrong screen.
+- **Compare one variable.** When the "before" evidence is dark-theme, recapture the "after" screens in dark theme too, and label every scene `BEFORE - …` / `AFTER - …` explicitly. A theme change alongside the real change destroys attribution.
+- **Every caption must be provable from its own frame.** Drop claims like "responsive across screen sizes" or "every value is accessible" unless the frame shows that evidence; give each feature its own scene rather than listing several over one screenshot.
+- **Verify with a contact sheet plus one full-resolution frame per scene.** A single mid-video frame hides both caption drift and clipping. `fps=1/N,scale=560:-1,tile=4x2` gives the overview cheaply.
+- **State the voice caveat.** The local `espeak-ng` fallback is intelligible but synthetic; say so at delivery and offer a re-cut rather than presenting it as a produced voice track.
+
 ## Supporting material
 
 See `references/production-checklist.md` for a compact preflight, capture, narration, and verification checklist.
+
+See `references/caption-band-and-audio-sync.md` for the concrete 1600×900 three-zone frame recipe, the audio-driven scene scheduler, before/after theme parity checks, and the ffmpeg/`espeak-ng` traps (`%` escaping in `drawtext`, `-nostdin`, `volumedetect` exit status) that each cost a re-render.

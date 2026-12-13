@@ -97,6 +97,17 @@ For implementation prompts include:
 
 After completion, independently verify claimed side effects: inspect diffs, run tests/build, check deployment HTTP, and confirm commit/push state before reporting success.
 
+### Keep the user-facing promise aligned with the delegated brief
+
+Before replying after launch, compare the user-facing status sentence against the exact delegation prompt:
+
+- Do not promise push, deployment, restart, public E2E, or credential availability when the delegated prompt excludes or does not authorize them.
+- A request to "set up" an account may require deployment eventually, but the current phase can still be local-only; describe only the phase actually launched.
+- Do not say an account is being created merely because the agent was asked to create it. Say the implementation task was launched, then confirm account creation only after reading back the datastore or successfully logging in through the deployed target.
+- If the process is backgrounded, avoid future-tense commitments beyond the authorized boundary. A safe status is: `Codex is implementing and testing the local change; deployment has not been started.`
+
+This guards against contradictory handoffs such as telling Codex "do not push or deploy" while telling the user deployment and public verification are underway.
+
 ## Delegating strict-TDD work + cheap progress monitoring
 
 When handing a multi-phase, test-first build to an external coding CLI, seed the RED step yourself before launch: write the first failing test, run it, and watch it fail for the right reason. Then pass it with an explicit "a failing test already exists and has been observed failing" anchor in the prompt. This guarantees the subagent cannot silently skip the RED phase, and you own the proof that the anchor actually fails for the intended reason (delegation does not transfer the "watch it fail" obligation).
@@ -131,6 +142,89 @@ argv, a heredoc, or stdin: that path will not accept a brief. Options:
   (`~/.hermes/profiles/<profile>/cache/delegation/subagent-summary-*.txt`) you can
   `read_file` when the inline summary is truncated. This yields ranked findings
   faster than fighting the `--uncommitted` input path.
+
+**`--uncommitted` with no prompt does work** — the flag only conflicts with a
+positional brief, not with other flags. This is the fast path for reviewing a
+working tree:
+
+```
+codex exec review --uncommitted --dangerously-bypass-approvals-and-sandbox
+```
+
+Launch it `background=true, pty=true, notify_on_complete=true, timeout=900`; a real
+diff takes 3–10 min. Progress with `process(action="wait", timeout=180)` in a loop
+(clamped at 180s) and read the verdict from the tail of `process(action="log")`.
+
+Run **both** reviewers on anything larger than a bug fix: Codex on the tree and a
+`delegate_task` leaf on the diff. They miss different things, and a finding raised by
+only one of them still needs checking against source.
+
+Findings are **advisory, not ground truth**. A reviewer works from a diff snapshot
+and its own reading of the tree, so it will re-report defects already fixed in a
+later commit and occasionally assert things about code paths it never opened. Open
+every cited `file:line` before writing a fix prompt and drop whatever no longer
+reproduces — "fixing" correct code churns the diff and can introduce the bug the
+reviewer imagined.
+
+Batch all confirmed findings into **one** fix prompt with strict TDD rather than
+serial one-fix runs, then re-run the reviewer against the new tree. Round 2 is where
+the expensive defects appear. Defect classes to expect, plus the outbound-URL
+guard-vs-reality check that stops new SSRF validation from breaking a deployment's
+own `127.0.0.1` service URL: `code-change-verification` →
+`references/delegated-review-fix-rounds.md`.
+
+## Bounded review → fix → re-review loop
+
+An independent reviewer will usually find real blockers that the implementer's own green build
+missed. Treat that as the normal second phase, not a failure, and keep it bounded:
+
+1. Feed findings back to the **same CLI with an explicit "fix ONLY these findings" brief** and the
+   numbered list. Never re-open scope with a fresh feature prompt — it silently rewrites working code.
+2. Keep the reviewer stateless each round: new subagent, same rubric, "do not modify files", and ask
+   it to end with exactly `APPROVED` or `CHANGES REQUIRED` so the gate is unambiguous.
+3. Expect **one new finding class per round** rather than convergence on round one. Typical second
+   wave: accessibility-tree semantics, transient-state copy, capability/permission edges,
+   test assertions that pass on invisible DOM. Budget ~3 rounds and stop escalating scope after that.
+4. A reviewer that returns an infrastructure error (HTTP 500, empty response) is **not** a finding.
+   Re-dispatch once with the same rubric; note in the user-facing message that it was a transport
+   failure, not a code verdict.
+5. Re-run the full suite after every fix round. Evidence from before a fix is stale even if the fix
+   looks trivial.
+
+## Post-approval release sequence
+
+Once the gate says APPROVED, ship in this order and verify each step with its own evidence:
+
+```bash
+git add <explicit task paths>          # never `add -A` with protected untracked files present
+git diff --cached --check
+git commit -m "[verified] <summary>"
+git push origin <branch>
+npm run build                          # from a clean dist/
+rsync -a --delete dist/ <webroot>/ && chmod -R u+rwX,go+rX <webroot>/
+systemctl restart <service>; systemctl is-active <service>
+curl -fsS http://127.0.0.1:<port>/api/health   # local, then public
+```
+
+Then prove the **public bundle is the new one**, not merely that the page returns 200: read the
+hashed asset name out of the deployed `index.html`, fetch that exact JS file publicly, and grep it
+for distinctive new-behaviour strings (a UI label, a CSS class, new copy). That single check
+distinguishes "deployed" from "CDN or service worker is still serving the old chunk", and it is much
+cheaper than a browser run. Use public E2E after this, not instead of it.
+
+### Ship the codes, fix the harness separately
+
+Public E2E often fails *after* a good deploy for reasons that are not the product change: the shared
+dev database gained tenants, a hidden duplicate matched the text locator first, a kiosk role has no
+nav chrome. Classify each failure as product vs harness before acting:
+
+- product regression → roll forward with a fix, do not leave the site broken;
+- harness/fixture drift → patch the E2E script as its own follow-up commit and re-run; never revert
+  or un-deploy working product code to satisfy a stale assertion.
+
+When a locator helper itself is the defect (`resolved to hidden` while a manual probe sees the text),
+the fix belongs in the helper, not in the assertion call sites. Details and patterns:
+`code-change-verification` → `references/public-e2e-route-and-selector-drift.md`.
 
 ## Pitfalls
 

@@ -40,6 +40,36 @@ See `references/controlled-dialog-and-aggregate-query-failures.md` for concrete 
 
 See `references/responsive-sidebar-overlay-verification.md` for the compact diagnosis, overlay contract, and verification ladder.
 
+## Accessibility and derived-state checks
+
+Two silent classes with the same root: a boolean gets reused for two different questions.
+
+- **Derived guidance that lies.** A control disabled by `missingPrereq || busy` must not derive its
+  helper text from that same predicate — while saving it will claim the user forgot a selection they
+  already made. Compute the missing-prerequisite list for the message and the disable flag
+  separately, derive the sentence from the list, and only set `aria-describedby` while the hint is
+  rendered.
+- **Unset vs zero.** A stored `0`/`null` target is "not configured", not "configured at zero".
+  Require finite and strictly positive before rendering progress, and test the explicit stored `0`.
+- **Accessible values that vanish.** `role="img"` makes descendants presentational, and
+  `visibility: hidden` label-thinning drops text from the accessibility tree. Use
+  `role="list"`/`listitem` with a per-item `aria-label`, mark bars `aria-hidden`, and assert
+  `toHaveAccessibleName` — `toHaveTextContent` passes on invisibly hidden text.
+
+See `references/accessibility-and-derived-state-verification.md` for the predicates, CSS traps, and the assertion checklist.
+
+## Dense-axis chart containment
+
+A flex row of `N` centred `<small>` labels will not shrink below its longest label, so a 30-day
+chart pushes past its card even at 100% zoom. Fix with four CSS rules — scroll wrapper with
+`overflow-x: auto`, a `min-width` floor plus tight gap, `min-width: 0` on each column so flex can
+actually shrink, and `white-space: nowrap` plus right padding so the final centred label is not
+clipped at the scroll end. Verify with bounding-box geometry at 1440/1024/390 px and with the strip
+scrolled fully right; a screenshot at one breakpoint hides the next one's regression.
+
+See `references/responsive-dense-chart-containment.md` for the CSS, the geometry probe, and the
+`min-width` iteration trap.
+
 ## Aggregate-query checks
 
 - Derive loading, error selection, and retry from the same role-aware set of enabled queries.
@@ -54,6 +84,46 @@ See `references/responsive-sidebar-overlay-verification.md` for the compact diag
 - Browser interaction works without relevant console errors.
 - Network evidence confirms the intended request and successful response.
 - Saved changes persist after reload.
+
+### Browser probe scripts
+
+Keep throwaway Playwright/Chromium probes **inside the project root** (create, run, delete) when
+they `import` playwright. Node resolves `playwright-core` from the script's own location, so a
+probe written to `/tmp` fails with `ERR_MODULE_NOT_FOUND` even though the package is installed and
+cwd is correct. A **dependency-free CDP driver** does not have that constraint — see below.
+
+After a frontend deploy, a service worker or CDN edge can keep serving the previous chunk. Confirm
+the public asset listed in the deployed `index.html` actually contains one of your new UI strings
+before trusting a browser run — otherwise the probe exercises old code and reports a false "fix not
+applied". Adding a `?v=<date>` query to the CSS/JS `href` in `index.html` is the cheapest fix when
+the HTML itself is not cached; the HTML must change for the new URL to be requested.
+
+### Live DOM probes beat screenshots for defect detection
+
+A headless screenshot plus a vision pass is good for *aesthetics* ("does this look like the
+design") and **unreliable for functional defects**. In one session the vision review confidently
+described a nonexistent "gray diagonal overlay" and proposed a wrong root cause, while the real
+bugs — a button collapsed to a 26px empty pill and a nav item clipped 21px offscreen — fell out of
+one pass of computed-style geometry. Only chase a screenshot-visible artifact after a DOM probe
+corroborates it; treat vision output as a hypothesis, not a finding.
+
+Run `scripts/cdp-probe.mjs` — dependency-free CDP driver: Node ≥ 22 global `WebSocket`, no
+`node_modules`, runs fine from `/tmp`. It prints `docScrollW`, `horizontalOverflow`, console
+errors, and bounding boxes/computed styles for named selectors at a given viewport. Edit the
+`probes` expression per task — e.g. `el.disabled === true`, `nav.right <= innerWidth`,
+`getComputedStyle(btn).backgroundImage`. Assert numbers, not adjectives.
+
+Extend the same driver for interaction E2E: click a row and assert the detail pane populates, walk
+every tab, toggle theme, and stub `window.fetch` to capture the exact URL a button issues — that is
+how you prove a "Dispatch" button hits `/dispatch` and not `/triage`.
+
+### Disabled accent buttons still look enabled
+
+`button:disabled { opacity: .6 }` does not neutralize a `.primary` gradient — the control keeps its
+saturated accent fill and reads as the most clickable thing on screen. Add
+`.primary:disabled { background: var(--panel); color: var(--muted); border-color: var(--line); opacity: 1 }`.
+Gate detail-pane footer actions on real selection state (`disabled = !selected`), not just on
+whether the handler would no-op, and assert both the `disabled` property and the computed style.
 
 ## Pitfalls
 

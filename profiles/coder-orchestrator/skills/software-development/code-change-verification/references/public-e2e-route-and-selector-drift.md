@@ -12,6 +12,46 @@ Use this when a deployed change passes local tests/builds but the repository's p
 6. In an ad-hoc browser probe, apply the canonical suite's expected-error exclusions (for example, the initial unauthenticated session request returning 401). Otherwise a valid authentication bootstrap can be misreported as a browser regression.
 7. After restarting a service, do not treat `systemctl is-active` as readiness. Poll the local health endpoint with a bounded retry, then verify the public health endpoint and deployed asset fingerprint before browser acceptance checks.
 
+## Hidden duplicates, not stale selectors
+
+When an assertion helper fails with `locator resolved to hidden` but a manual probe shows the text on screen, the selector is fine and the *helper* is wrong: `.first()` grabbed an earlier hidden copy (hover tooltip, `aria-hidden` shadow copy, closed drawer).
+
+```js
+// wrong: first() may pick a hidden match, so waitFor('visible') never resolves
+async function assertVisible(locator,label){await locator.waitFor({state:'visible'});...}
+// right: filter to visible BEFORE taking one
+async function assertVisible(locator,label){
+  const visible=locator.filter({visible:true}).first();
+  await visible.waitFor({state:'visible',timeout:15000});
+  assert.equal(await visible.isVisible(),true,label);
+}
+```
+
+Then drop redundant `.first()` from call sites — `locator.first().filter({visible:true})` still binds to the one hidden element.
+
+## Await inside a callback is a syntax error, not a timeout
+
+`list.find(label=>label!==await selector.inputValue())` fails at parse time with `SyntaxError: Unexpected reserved word` — the arrow function is not `async`. Hoist the await:
+
+```js
+const current=await selector.inputValue();
+const target=list.find(label=>label!==current)||list[0];
+```
+
+## Per-role chrome is not universal
+
+Guards that assume the standard shell break on kiosk/display roles that render a bare `<main>` with no nav. Branch the logout/navigation probe by role (`if(role==='display') assert no nav exists`) instead of forcing one chrome contract on every identity.
+
+## Assert scope, not fixture names
+
+Seed label literals (`Kopi Ombak Harbor`) drift as real tenants get added to a shared dev database, so an exact-text assertion reports product failure when only the fixtures moved. Assert the *constraint* instead:
+
+- tenant admin: exactly one option in the Business selector, and it is not the global scope;
+- multi-business manager: exactly N assigned options, then switch to a different one and read the selector value back;
+- superadmin: the portfolio still shows a live marker for each seeded tenant.
+
+Keep at least one marker assertion so tenant isolation is still proven; replace only the brittle exact-name/order expectations.
+
 ## Logout/navigation probe
 
 For logout route-reset changes, verify all of the following in a fresh public browser context:

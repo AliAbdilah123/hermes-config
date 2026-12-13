@@ -42,6 +42,27 @@ Add or preserve separate cases showing active-running and policy-blocking states
 
 If execution launches asynchronously, use a fake downstream service held open by a channel. Inspect claimed/running state while it is blocked, then release it in cleanup so shutdown cannot hang or leak goroutines.
 
+## Finalize with a detached context; make force able to recover staleness
+
+A worker that claims a row and then completes it with the same context it started with will strand
+that row the first time the caller goes away. `Execute(ctx, job)` → `FinishSubtask(ctx, ...)` looks
+correct and passes every test, because tests never cancel.
+
+- The **claim** may use the request context (cancelling before the row is claimed is correct).
+- The **completion write** (status, session id, tokens, error, dispatch-log row) must NOT. Use
+  `context.WithoutCancel(ctx)` for that block, or the row stays `running` forever on client
+  disconnect, shutdown, or proxy timeout.
+- Symmetrically, `force` must be able to release a stale claim. An unconditional
+  `if status == "running" { return conflict }` makes a stranded row unrecoverable — the exact state
+  a cancelled request produces. Gate recovery on evidence of staleness (`started_at` older than a
+  threshold), not on the fact that it is merely running, or two concurrent force calls both win.
+
+Focused regressions to leave behind:
+
+1. Cancel the context mid-execution; assert the row reaches a terminal status instead of `running`.
+2. Start a run, then call the claim with `force`; assert it is either rejected (fresh row) or
+   succeeds (aged row) per the chosen staleness rule — and that a *stale* row is never permanent.
+
 ## User-facing queue versus execution status
 
 When the product must differentiate waiting from active provider work, first check whether existing lifecycle states already encode that boundary. Prefer a presentation-only mapping when they do:

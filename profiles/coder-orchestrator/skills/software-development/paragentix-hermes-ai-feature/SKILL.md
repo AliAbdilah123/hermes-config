@@ -5,6 +5,11 @@ version: 1.0.0
 author: Hermes Agent
 license: MIT
 platforms: [linux]
+required_environment_variables:
+  - name: API_SERVER_KEY
+    prompt: Hermes API server bearer key
+    help: Generate once with `openssl rand -hex 32`; Hermes stores it in the active profile's .env. Use the same value in the Paragentix workspace Hermes API key setting. Never commit or print it.
+    required_for: authenticated Paragentix-to-Hermes communication
 metadata:
   hermes:
     tags: [paragentix, hermes, ai, provider, go, sessions]
@@ -40,6 +45,40 @@ Use for a Paragentix feature that:
 Do not use for deterministic transformations that Go or SQL can perform directly. Do not add an abstraction for a single call site unless two real implementations already exist.
 
 ## Existing Contract
+
+### One-time Hermes API server setup
+
+Paragentix is an OpenAI-compatible client of Hermes's `api_server` gateway platform. Configure the Hermes profile that Paragentix should call once in that profile's `.env` (locate it with `hermes config env-path`):
+
+```dotenv
+API_SERVER_ENABLED=true
+API_SERVER_KEY=<one stable random bearer key; generate with openssl rand -hex 32>
+# Defaults shown; set only when another profile/process conflicts.
+API_SERVER_HOST=127.0.0.1
+API_SERVER_PORT=8642
+# Optional: force a stable advertised model name across profiles.
+API_SERVER_MODEL_NAME=hermes-agent
+```
+
+`API_SERVER_KEY` is the only required secret. Do not place its literal value in this skill, source control, logs, shell history, or user-visible output. Keep loopback binding unless Paragentix runs on another host. CORS is unnecessary because the Go backend—not a browser—calls Hermes.
+
+After changing the Hermes profile `.env`, restart its gateway and verify it:
+
+```bash
+hermes gateway restart
+curl -fsS http://127.0.0.1:8642/v1/models \
+  -H "Authorization: Bearer $API_SERVER_KEY"
+```
+
+Then save these values once in each Paragentix workspace's Settings:
+
+| Paragentix field | Value |
+|---|---|
+| Hermes URL | `http://127.0.0.1:8642` |
+| Hermes API key | exactly the same secret as `API_SERVER_KEY` |
+| Hermes model | `hermes-agent`, or the configured `API_SERVER_MODEL_NAME` |
+
+Do not add `HERMES_URL`, `HERMES_API_KEY`, or `HERMES_MODEL` process env vars to Paragentix. Its connection is deliberately workspace-scoped and persisted in SQLite. A global env fallback is justified only by an explicit product requirement to seed new workspaces.
 
 ### Configuration
 

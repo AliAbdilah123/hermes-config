@@ -2,9 +2,31 @@
 
 Independent review is a hard pre-release gate even when delegated in the background.
 
+**Scope the review to the code that changed.** A verdict on the wrong diff is not a gate — for
+working-tree reviews of delegated work (mixed modified + untracked new files), the invocation scope
+and the "green tests are not review evidence" defect taxonomy are in
+[review scope and verdict integrity](review-scope-and-verdict-integrity.md).
+
 1. Dispatch review early enough to overlap with tests and other non-release work.
 2. Do not commit, push, deploy, or report READY while the verdict is pending. “Dispatched” is not “passed.”
 3. Evaluate every finding before release. For valid findings, add a failing regression test, apply the smallest fix, and repeat full verification.
 4. If a verdict arrives after an incorrect completion claim, correct the record immediately, fix and redeploy, then publish fresh test, public E2E, commit, and push evidence.
 
 This prevents a race where an implementation is released before its independent reviewer identifies a committed-write reconciliation bug, unsafe numeric boundary, authorization gap, or similar edge case.
+
+## Expect several rounds; each round needs fresh verification
+
+A first review pass on polished-looking UI work found two blockers and four smaller gaps. The corrected diff then failed a second pass on two *new* defects introduced by the first fix — hiding visual labels with CSS `visibility: hidden` also removed them from the accessibility tree, and folding `busy` into a prerequisite check produced false "select a table" guidance while a request was in flight. A third and fourth pass converged.
+
+Practical rules:
+
+- Fix only the cited findings. Do not fold in opportunistic refactors; each extra edit creates a new surface for the next pass to reject.
+- Re-run the full suite, typecheck, lint, and build against the *corrected* tree before dispatching the next review. A review of a tree that has unverified edits wastes a round.
+- Write the demotion/removal of a prior claim into the test itself (assert the accessible name, not `textContent`; assert the guidance has no `aria-describedby` while busy). Otherwise the same defect returns.
+- Treat "APPROVED" as trigger for commit → push → deploy → public E2E, in that order, never partially.
+
+## Stale background notifications
+
+A backgrounded process's completion notice can arrive long after the fix it describes. A `TimeoutError` notification for an E2E run at T0 was still surfaced while the T+30 corrected run had already passed.
+
+Before reacting to any background failure notice, compare its timestamp against the latest commit and the most recent successful run of the same command. If the notice predates the fix, say so plainly and cite the passing run's session id — do not re-open the work, and do not silently ignore it either.

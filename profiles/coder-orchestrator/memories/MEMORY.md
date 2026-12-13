@@ -1,4 +1,4 @@
-Social Notes supports Reels and ordered carousels. Webhooks store only original media URL+ID, never fetch media. Note Details lazily fetches/caches missing data, degrades gracefully, and retries later.
+Social Notes supports Reels and ordered carousels. Webhooks store only original media URL+ID, never fetch media. Note Details lazily fetches/caches missing data, degrades gracefully, retries later.
 §
 Project URLs: https://dev-{slug}.ahsanworks.com at `/`; exceptions selfflow.ahsanworks.com, shareexpense.ahsanworks.com. Kaspilot: systemd/nginx dev-kaspilot.ahsanworks.com :8144, isolated Test kaspilot Supabase; no Cloudflare deploy.
 §
@@ -12,9 +12,9 @@ Paragentix: ~/projects/paragentix; link https://app-dev.paragentix.com. Inspect 
 §
 Komuna Sessions: Admin attendance separate; answers stay in Attendant disclosure. Simple product defaults None; owned vouchers save without checkout. If none owned, show ≤3 packages default None; Buy preserves draft/returns to edit; Checkout and save persists after payment.
 §
-Light POS: backend owns/stores receipt OCR; frontend uses same-origin prefill. Prefer archive. Auxiliary forms use accessible modals except New Order. Menu details: long press + keyboard equivalent. Tables: multi-select, unavailable visible/disabled. Expenses: required line items, computed total, expandable rows.
+Light POS: rsync dist/ to /usr/share/nginx/html/projects/light-pos, restart light-pos.service (:8103); public E2E needs POS_E2E_URL. Backend owns receipt OCR; frontend same-origin prefill. Prefer archive. Aux forms use modals except New Order. Tables multi-select, unavailable visible/disabled. Expenses: required lines, computed total, expandable rows.
 §
-SocialZen Project is a container for multiple independently scheduled posts and project-scoped batch AI image/video generation.
+SocialZen Project = container for scheduled posts + project-scoped batch AI image/video generation.
 §
 Projects: #p-sproutly-learning=Sproutly Learning; #p-general-agent=general-agent; #p-kaspilot=fintrack-ai-lite.
 §
