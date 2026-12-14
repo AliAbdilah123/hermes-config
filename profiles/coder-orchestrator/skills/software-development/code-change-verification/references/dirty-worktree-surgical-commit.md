@@ -2,6 +2,11 @@
 
 Use when the requested change touches a file that already contains unrelated, uncommitted work.
 
+If the unrelated work may be another agent session's in-flight edits rather than the user's,
+read [concurrent agents in one checkout](concurrent-agent-worktree-conflicts.md) first — its
+attribution and wait-for-clean rules prevent committing someone else's half-finished change
+under your message, and cover the blocked-branch-switch case.
+
 ## Goal
 
 Commit only the requested hunk without reverting, formatting, or accidentally staging the user's existing edits.

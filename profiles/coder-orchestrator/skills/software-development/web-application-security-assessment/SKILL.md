@@ -18,6 +18,9 @@ metadata:
 Assess an authorized web target without brute force, aggressive fuzzing, account exploitation, state changes, or availability testing. Prefer a small number of deliberate requests and preserve exact evidence. A missing defense-in-depth control is not automatically an exploitable vulnerability.
 
 For the tested passive probe set and interpretation notes, read `references/passive-http-checks.md`.
+When the target exposes a server-side URL fetch (connection tests, webhook validation, URL
+import), read `references/ssrf-probe-hardening.md` for the validation pattern and the
+operator-config exception that breaks deployments.
 
 ## When to Use
 

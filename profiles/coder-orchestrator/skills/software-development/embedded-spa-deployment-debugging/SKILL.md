@@ -66,6 +66,20 @@ A DOM element can be functionally correct yet appear broken. For links:
 
 An HTTP 200 or a new JavaScript hash is not enough for a visual defect. Verify the CSS artifact and rendered appearance too.
 
+## CSS-only visual defects (paint order, overlays, sheen)
+
+When the complaint is "X appears on top instead of behind the components", suspect a decorative
+overlay built as `::before`/`::after`: pseudo-elements paint above their own element's text, so the
+usual patch of `position:relative; overflow:hidden` hides the symptom but also clips focus rings.
+Fix by moving the effect into a **background layer** and animating `background-position`, then
+verifying by pixel measurement rather than eyeball. When browser automation is flaky, a headless
+Chromium `--screenshot` plus Pillow ring/brightness probes still gives hard numbers.
+
+See `references/css-paint-order-and-pixel-verification.md` for the background-layer sheen recipe,
+the `:disabled` animation trap, the static CSS harness, and the `?v=` bump → `go build` →
+served-marker verification sequence for embedded bundles. The reusable measurement script lives in
+the `visual-preview-feedback-loop` skill as `scripts/screenshot-pixel-probe.py`.
+
 See `references/go-embedded-link-visibility.md` for a concise command recipe and the link-rendering variant.
 
 See `references/go-embedded-spa-stale-runtime.md` for the stale-binary evidence pattern, correct frontend→Go build→restart sequence, and hash-based local/public verification.

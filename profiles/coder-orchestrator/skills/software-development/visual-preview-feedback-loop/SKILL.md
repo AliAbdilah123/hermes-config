@@ -136,6 +136,36 @@ For populated carousels, verify the active image, caption, controls, and paginat
 
 If the normal browser automation path times out, fall back to installed headless Chromium with an explicit viewport, virtual-time budget, `--dump-dom`, screenshot, and captured stderr. Re-run against the exact public URL. Distinguish harmless host-level Chromium noise (such as DBus/AppArmor messages) from page runtime failures using the rendered DOM and screenshot; do not encode a transient browser startup failure as a permanent tool limitation.
 
+### Pixel-level proof for decorative CSS effects
+
+For complaints that a decorative effect "appears on top" or "disrupts the components" (sheen,
+gloss, glow, grain, sweep overlay), the defect class is usually paint order: a `::before`/`::after`
+overlay paints above its own element's text, and the usual `position:relative; overflow:hidden`
+patch also clips focus rings. Fix by making the effect a **background layer** animated with
+`background-position` — backgrounds are behind content by construction — and add
+`animation:none` to `:disabled` so disabled primaries stop moving.
+
+When browser automation is unavailable, a headless `--screenshot` plus Pillow probes yields harder
+evidence than a look at the pixels:
+
+- **Containment:** sample a 6–10 px ring outside the element's known rect and require zero pixels
+  above a brightness threshold; `bright ring pixels: 0` is the assertion.
+- **Legibility:** report the brightest fill pixel in text-free rows; a subtle `#fff3` sheen stays
+  under ~205 while glyphs hit 255.
+- **Motion:** two screenshots diffed across a 4 s loop that show `0` differing pixels mean the
+  animation never applied. `--virtual-time-budget` does not advance `@keyframes`, so to prove motion
+  in one shot render N copies with `animation-delay:-0.2s|-1s|-1.9s|…` and confirm N distinct
+  sweep offsets.
+- **Zoom first:** crop and LANCZOS-upscale 4–5× before asking a vision model anything. Full-page
+  screenshots of ~100 px buttons produce confident "no sheen" false negatives.
+
+Verify the served bundle too: same-filename CSS needs a `?v=<date>` bump in the HTML plus a grep
+for a marker unique to the fix (absence of the old `:after` rule is the cleanest), because the
+versioned URL returning 200 says nothing about which bytes came back.
+
+See `references/pixel-measured-css-effect-verification.md` for the copy-paste background-layer
+sheen recipe, the static CSS harness, and the measurement script shape.
+
 ## Completion requires the running app
 
 For every completed implementation, rebuild and restart or republish the actual application as its runtime requires, then verify the changed interaction on that running instance. A successful source edit and local build are intermediate evidence only; never report the implementation as complete or tell the user they should see it until the deployed/restarted app serves the new asset and the exact UI flow has been exercised.

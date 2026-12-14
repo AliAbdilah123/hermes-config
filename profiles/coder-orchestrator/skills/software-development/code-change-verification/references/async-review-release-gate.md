@@ -7,6 +7,10 @@ working-tree reviews of delegated work (mixed modified + untracked new files), t
 and the "green tests are not review evidence" defect taxonomy are in
 [review scope and verdict integrity](review-scope-and-verdict-integrity.md).
 
+For self-review of uncommitted work via the Codex CLI (`codex exec review --uncommitted`), including
+how to treat findings as stale claims rather than facts, and why the parent must not double-fix
+alongside a delegated reviewer, see [codex self-review loop](codex-self-review-loop.md).
+
 1. Dispatch review early enough to overlap with tests and other non-release work.
 2. Do not commit, push, deploy, or report READY while the verdict is pending. “Dispatched” is not “passed.”
 3. Evaluate every finding before release. For valid findings, add a failing regression test, apply the smallest fix, and repeat full verification.
@@ -24,6 +28,36 @@ Practical rules:
 - Re-run the full suite, typecheck, lint, and build against the *corrected* tree before dispatching the next review. A review of a tree that has unverified edits wastes a round.
 - Write the demotion/removal of a prior claim into the test itself (assert the accessible name, not `textContent`; assert the guidance has no `aria-describedby` while busy). Otherwise the same defect returns.
 - Treat "APPROVED" as trigger for commit → push → deploy → public E2E, in that order, never partially.
+
+## Disposition findings against current code before fixing them
+
+A delegated review reports on the tree it was handed, not the tree you have now. Because
+review is dispatched early and lands minutes later, earlier fix rounds may already cover
+some findings — and fixing an already-fixed defect means writing a second, competing
+implementation of the same guard.
+
+For each finding, in order:
+
+1. Open the cited `file:line` and check whether the defect is still present at HEAD.
+2. If already fixed, say so explicitly in the reply ("two of the three HIGH findings were
+   already fixed before it reported") and cite the fix.
+3. If still present, add the failing regression test, then the smallest fix.
+
+Findings also arrive in mixed validity. In one batch of six: two HIGH items were already
+fixed, one was a false alarm (the reviewer flagged `cond.Wait()` without cancellation
+wake-up; the code actually used a channel + `select` on `ctx.Done()`), and three were
+real. Adding a regression test to the false-alarm area is the right response — it locks
+in the correct behavior without changing working code. Do not "fix" working code to
+satisfy a reviewer.
+
+## When a new guard breaks the deployment's own configuration
+
+A security fix can be correct in general and wrong for this host. An SSRF guard rejecting
+loopback/private addresses would have blocked the app's own `HERMES_URL=http://127.0.0.1`.
+Distinguish trust levels instead of weakening the check: validate values that arrive
+through the API (untrusted), and allow operator-supplied environment configuration to
+point at local addresses. Verify against the *real* deployed config before declaring the
+guard done — read the actual `.env`/unit file, do not assume.
 
 ## Stale background notifications
 
