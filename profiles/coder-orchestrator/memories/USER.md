@@ -1,8 +1,8 @@
-Delivery: small fixes now; plan complex work first. Implementations require rebuild/restart, deploy, public E2E, changelog, commit, push; READY only after E2E. Prefer test DBs for schema changes.
+Delivery: small fixes now; plan complex work. Implementations: build/restart, deploy, public E2E, changelog, commit/push; READY after E2E. Test DB for schema changes.
 §
-Coding: always use Codex; concise; no Docker; ask before worktrees. UI: shadcn/Radix/Base primitives + purposeful Magic UI effects; accessible/editable; one standout moment/page.
+Coding: always Codex; concise; no Docker; ask before worktrees. UI: accessible shadcn/Radix/Base + purposeful Magic UI; editable; one standout/page.
 §
-Komuna: “Simple product” is optional/default None; owned vouchers save without checkout and must persist/reselect after reload/edit. Simple forms hide manager/custom/stale values. Discovery keeps pricing/visibility. Exact visuals need public E2E.
+Komuna: Simple product optional/default None; owned vouchers persist without checkout. Simple forms hide manager/custom/stale values; discovery preserves pricing/visibility; exact visuals need public E2E.
 §
 Komuna preview: isolated route; production requires approval. After deploy remove preview/worktree/branch and verify remote master. Remove rejected previews; use real Xendit test invoices.
 §
@@ -12,8 +12,6 @@ Job UX: editable todos first; parallel columns; same-workspace jobs run sequenti
 §
 Paragentix: job detail page and modal have distinct purposes; never interchange.
 §
-Handoffs need no shell. Never expose secrets/tokens. Webhook reports need exact IDs/status.
+Food: Obsidian only; near user/home; check GoFood; give main + farther-liked/wishlist backup. Favorite place ≠ liked dish; ✅ liked, ❌ disliked.
 §
-Log every implementation and fix in each project's changelog.
-§
-In #p-orchestrator, assume the orchestrator project unless stated otherwise.
+Personal facts also go in Obsidian. Daughter’s badminton: Candra Mandiri Hall, BDS 2, Balikpapan (maps.app.goo.gl/tYunUVK9AR8XwsSs6). Home: -1.233953,116.873545 (maps.app.goo.gl/ZpkD5gATK7ZeMmmb8).

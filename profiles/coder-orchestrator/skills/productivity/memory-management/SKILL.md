@@ -33,7 +33,13 @@ Use this skill when a task asks to remember something durable, when a memory wri
    - Good: `Discord project defaults: #p-komuna=Komuna; #p-video-slicer=video-slicer unless stated otherwise.`
    - Avoid imperative wording like `Always treat...`; future sessions may over-interpret it as a hard instruction.
 
-4. **If capacity is tight, consolidate before adding.**
+4. **Honor requested secondary knowledge stores.**
+   - If the user asks that personal facts also go to Obsidian (or another knowledge base), treat that as a required second write, not as satisfied by Hermes memory alone.
+   - Use the configured vault/integration when known. If its path or integration is unknown, save Hermes memory first, then ask once for the vault path or sync location; never guess a vault or claim both writes succeeded.
+   - Append to an appropriate existing person/profile note when discoverable instead of scattering one-fact notes. Preserve source links for locations and other externally referenced facts.
+   - Report each destination separately: saved, or pending setup.
+
+5. **If capacity is tight, consolidate before adding.**
    - Look for entries in the same class and replace them with a single compact aggregate entry.
    - For channel/project mappings, prefer one semicolon-separated line rather than one entry per channel.
    - Remove the superseded individual entries immediately after confirming the aggregate entry contains their meaning.
