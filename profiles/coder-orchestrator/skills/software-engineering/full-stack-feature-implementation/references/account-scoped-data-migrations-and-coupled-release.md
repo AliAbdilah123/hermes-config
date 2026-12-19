@@ -30,6 +30,10 @@ Source-string tests are insufficient. Leave a runnable model or database test co
 - same-account operations succeed;
 - cross-account references fail.
 
+## Post-migration import collisions
+
+Once legacy rows stay unowned, a user's pre-auth JSON backup still contains those primary keys. Any import path that reuses IDs verbatim fails with `UNIQUE constraint failed: <table>.id` and, inside a transaction, wipes the freshly-inserted rows on rollback. Map incoming IDs to new ones when the ID is already taken, and remap child `parent_id`/`node_id`/foreign references through that map before validating the tree. `ponytail:`-style scope: only remap on collision; do not invent a general ID-migration framework.
+
 ## Coupled release gate
 
 If the new application build queries a newly added column or depends on a new constraint, schema and application deployment are coupled.

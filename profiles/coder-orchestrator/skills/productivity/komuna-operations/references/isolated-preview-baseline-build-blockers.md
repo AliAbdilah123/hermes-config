@@ -7,5 +7,5 @@ Use when a Komuna feature passes focused tests but a clean preview worktree cann
 3. Prefer fixing the baseline in its owning workstream.
 4. If review must proceed, inspect and temporarily copy only a complete, known-good, non-secret file into the isolated worktree. Never invent a stub or weaken type/build checks.
 5. Keep temporary build input untracked and out of the feature diff/commit; disclose the workaround and remove it before integration verification.
-6. For a Vite preview at `/previews/<slug>/`, build with `VITE_BASE=/previews/<slug>/` so assets resolve under the isolated route.
+6. For a Vite preview on its own `dev-komuna-<slug>.ahsanworks.com` subdomain, build with `VITE_BASE=/` so assets resolve at the preview root.
 7. Report focused feature checks separately from baseline lint/type errors; do not claim the full suite is green.

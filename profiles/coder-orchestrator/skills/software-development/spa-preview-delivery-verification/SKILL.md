@@ -1,12 +1,12 @@
 ---
 name: spa-preview-delivery-verification
-description: Publish and verify isolated SPA previews on subpaths without false-positive HTTP checks, production fallback leaks, router-basename errors, or untested feature routes.
+description: Publish and verify isolated SPA previews on dedicated subdomains without false-positive HTTP checks, production fallback leaks, router-basename errors, or untested feature routes.
 version: 1.0.0
 ---
 
 # SPA Preview Delivery Verification
 
-Use this skill when publishing or validating a React/Vue/Svelte/other client-routed SPA under a non-root preview path such as `/previews/<slug>/`.
+Use this skill when publishing or validating a React/Vue/Svelte/other client-routed SPA preview. Previews get their **own subdomain** (`dev-<app>-<slug>.<domain>`), not an in-app path prefix such as `/previews/<slug>/` — that convention is retired (it returns 410 on the app host) because a path prefix forces asset rewriting plus a router basename and leaks the deploy detail into user-facing URLs.
 
 ## Core rule
 
@@ -19,22 +19,21 @@ A preview is not working merely because its URL returns HTTP 200. A production S
    - Do not overwrite production files.
    - Record production asset hashes before and after when production and preview share a host.
 
-2. **Build for the exact public subpath**
-   - Set the bundler base to `/previews/<slug>/`.
-   - Set the intended API base explicitly.
-   - Confirm generated HTML references preview-prefixed hashed assets.
+2. **Build at the subdomain root**
+   - Set the bundler base to `/` (`VITE_BASE=/`).
+   - Confirm generated HTML references root-relative `/assets/...`.
+   - Do not inject `__BASENAME__`/`__API_BASE__` — the subdomain root is the base.
 
-3. **Give the preview its own web-server route**
-   - Add an explicit highest-priority location for `/previews/<slug>/`.
-   - Serve files from the preview directory.
-   - Make `try_files` fall back to the preview's own `index.html`, never production `index.html`.
-   - When the frontend derives API URLs from the bundler base, add a more-specific `/previews/<slug>/api/...` proxy before the SPA alias. Without it, the SPA fallback can return `index.html` with HTTP 200 for API/session requests and silently redirect authenticated checks to sign-in.
-   - Validate configuration before reload.
+3. **Give the preview its own web-server vhost**
+   - New file `/etc/nginx/projects/<app>-<slug>-preview.conf` with `server_name dev-<app>-<slug>.<domain>`.
+   - `root` at the preview directory; SPA `try_files $uri $uri/ /index.html`.
+   - A more-specific `location ^~ /api/v1/` proxy to the isolated preview API port before the SPA fallback. Without it, the SPA fallback returns `index.html` with HTTP 200 for API/session requests and silently redirects authenticated checks to sign-in.
+   - An `location ^~ /uploads/` alias to the preview uploads directory.
+   - Validate configuration before reload. TLS is terminated at the CDN/wildcard; the origin vhost only needs `listen 80`.
 
-4. **Set the client router basename**
-   - Inject or configure `/previews/<slug>/`, not `/`.
-   - Derive the deep route from the current router or navigation source; never guess it from a role, page title, or URL convention.
-   - Confirm both preview root and that real application route contain the preview basename.
+4. **Run the preview API as a durable service**
+   - A systemd unit (not a chat-owned background process), unique loopback port, isolated DB and uploads paths, preview-aware `PUBLIC_BASE_URL`/`WEB_APP_URL`/`CORS_ORIGINS`.
+   - Kill any existing listener on the port before starting (`sudo fuser -k <port>/tcp`).
 
 5. **Verify transport deterministically after publishing**
    - Treat build + copy + verification as one transaction; pre-copy checks do not prove the public artifact.
@@ -43,7 +42,7 @@ A preview is not working merely because its URL returns HTTP 200. A production S
    - Preview root: HTML 200. Fetch the public HTML and extract the asset URLs it actually emits.
    - Actual hashed JS: JavaScript MIME, not HTML.
    - Actual hashed CSS: CSS MIME.
-   - Real application deep route: preview HTML 200.
+   - Real application deep route: preview HTML 200 (from the preview vhost, not production fallback).
    - API health path and one feature API path: expected API response/auth behavior, not SPA HTML or `502`.
    - Ensure the isolated API is supervised or otherwise demonstrably remains listening throughout the review period; an expired ad-hoc process makes the preview incomplete.
    - Treat HTTP 200 on an unknown SPA route only as fallback-routing proof, never application-route proof.
@@ -89,10 +88,18 @@ For standalone review HTML published through an `/prd/` or similar alias, HTTP 2
 ## Pitfalls
 
 - `curl -I` proves transport status, not application identity.
-- Building with `base: "/"` for a subpath preview and relying on router/API injection still leaves HTML pointing at `/assets/...`; those requests can load production assets or fail blank. Build with the exact preview prefix and assert the emitted `src`/`href` values before publishing.
-- Root-relative assets can silently hit production routes.
-- Correct asset MIME types do not prove the router basename is correct.
+- Root-relative assets can silently hit production routes when a preview shares the production hostname — which is why previews belong on their own subdomain.
+- Correct asset MIME types do not prove the preview vhost (rather than production) served the document; assert a preview-only marker.
+- Reviving the retired `/previews/<slug>/` path convention: it needs `sub_filter` rewriting, a basename, and a preview-prefixed API base, and it leaks the deploy path into user-facing URLs. Use a subdomain vhost.
 - A working homepage does not prove an authenticated dashboard tab works.
+- Do not derive human-facing URLs (share links, canonical addresses, provider
+  return URLs) from the bundler base. `import.meta.env.BASE_URL` carries the
+  deploy path, so a subpath preview renders `/previews/<slug>/...` and
+  production renders `/projects/<app>/...` in what is supposed to be a public
+  address. See `references/deploy-base-leaks-into-user-facing-urls.md`.
+- When asserting an address in tests, assert the literal expected string. A test
+  that computes the expectation from `BASE_URL` re-derives the bug and passes
+  while the UI is wrong.
 - Finding theme tokens in a shared shell does not prove the visible theme begins above the tabs.
 - Fixing one nullable field does not prove adjacent nullable collections are safe.
 - Do not publish a review link—or claim it is published, ready, or done—before post-publish asset/API probes and browser rendering of the exact URL pass; build success and successful file copy are not completion evidence, and repeated broken links destroy trust.
@@ -102,6 +109,10 @@ For standalone review HTML published through an `/prd/` or similar alias, HTTP 2
 For auth/provider failures where local env, generated artifacts, Worker secrets, and live behavior may differ, use `references/framework-env-and-deployment-boundaries.md`; it covers framework-specific env prefixes, build-root discovery, safe provider comparison, and evidence boundaries.
 
 See `references/subpath-spa-proof-checklist.md` for a concise reusable verification checklist and evidence format.
+
+For an address, share link, or canonical URL that visibly carries the preview or
+project subpath in a subpath deployment, use
+`references/deploy-base-leaks-into-user-facing-urls.md`.
 
 For a root-mounted SPA whose assets all return `200` but whose client router reports a valid route as not found after a legacy subpath deployment, use `references/root-mounted-spa-stale-base-build.md`; it covers stale compiled base/route metadata, clean artifact rebuilds, and browser-console verification.
 

@@ -2,6 +2,8 @@
 
 Use when the API returns canonical `program.slug` / `product.slug`, but the website still navigates to old internal IDs such as `prog-yoga` or `prod-yoga-sv`.
 
+For making a program slug *admin-editable* (optional-field PATCH semantics, name-derived-slug shadow guard, feature-flag gate on the Settings tab), see `program-slug-editing-name-shadow.md`.
+
 ## Durable lesson
 
 Do not conclude “the slug fix is done” from API data alone. Verify the full route chain: API DTO → frontend normalized type → route builder/link → built/deployed asset → live click/API response.

@@ -36,6 +36,11 @@ review is dispatched early and lands minutes later, earlier fix rounds may alrea
 some findings — and fixing an already-fixed defect means writing a second, competing
 implementation of the same guard.
 
+Two extra hazards when the review target is uncommitted:
+
+- **Re-stamp line numbers before citing them.** In a long review the parent may keep editing. Compare `stat -c '%y %n' <changed files>` against when you read them; if mtimes moved, re-read and fix your `file:line` references, or say in the verdict that the tree changed mid-review. A correct finding with a stale line number reads as a wrong finding.
+- **Call the path twice, in a copy of the environment.** Idempotency, retry, and scheduler claims cannot be established from one invocation, and a passing suite usually exercises one call per test. Re-run the state-changing function (or click, in a browser) a second time and diff the persisted rows.
+
 For each finding, in order:
 
 1. Open the cited `file:line` and check whether the defect is still present at HEAD.

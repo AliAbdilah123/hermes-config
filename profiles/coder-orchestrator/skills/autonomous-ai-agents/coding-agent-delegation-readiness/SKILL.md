@@ -191,6 +191,62 @@ missed. Treat that as the normal second phase, not a failure, and keep it bounde
 5. Re-run the full suite after every fix round. Evidence from before a fix is stale even if the fix
    looks trivial.
 
+### Review rounds on stateful/domain behavior: hand the reviewer invariants, not the diff
+
+"Review the diff" converges at one finding per round for stateful, time-driven, or persistence-heavy
+work, because each round re-reads code that was *just fixed* and catches the next behavioral edge
+one at a time. This session needed **eight** rounds on one feature before approval (49 tests green
+the whole time). Every finding was real, and every one was found only by asserting an *invariant*
+against current source:
+
+- no write before the entity existed (catch-up lower bound vs `createdAt`);
+- all non-generated progress counts, not just one source (`manual` + `ai_confirmed`);
+- a target already met/exceeded produces nothing (`unlimited` included);
+- generated rows cannot be "undone" into immediate re-creation;
+- blank configured values mean *default*, never *immediately due*;
+- a multi-write edit is atomic and rolls back;
+- child IDs survive an edit so history rows stay resolvable;
+- every persisted selection is honored by *every* consumer (cards, chart, table).
+
+So: before each round, write the invariant list into the review brief (`do not re-report fixed
+items; verify each invariant against current source; add only concrete blockers; end APPROVED or
+CHANGES REQUIRED`). Then keep the loop bounded by *findings accepted*, not rounds elapsed, and batch
+each confirmed set into one `fix ONLY these` prompt. If a reviewer starts producing style nits or
+speculative refactors, tighten the brief to "release blockers only" instead of chasing them.
+
+When the user asks for progress mid-loop, report: files/diff stat, green gate numbers, the
+blockers currently being fixed, and the queue of confirmed findings still coming. Do not claim
+done, and do not promise commit/push/deploy you have not yet run.
+
+### Serialize the fixer and the reviewer — never run them on the same tree
+
+Do not launch a re-review while a fix prompt is still writing files. Two specific failures happen,
+and both look like reviewer bugs when they are orchestration bugs:
+
+- **Stale findings.** The reviewer reads a snapshot, then the fixer lands the fix. Its report
+  re-describes defects that no longer exist. In one round the reviewer's first two findings were
+  already repaired and only the third was live.
+- **Green evidence that predates the edits.** A reviewer that runs the suite while another process
+  edits `src/` reports `N/N passed` for a tree that no longer exists. A trustworthy reviewer will
+  say so explicitly ("my green run predates changes at 15:52–15:54"), and that caveat must be read
+  as *no verdict yet* — not as a pass with a footnote.
+
+The sequence that holds:
+
+1. Fixer exits. Confirm it by process status, not by a quiet log buffer.
+2. Freeze the tree: `git status --short` and note the timestamps; no further writes.
+3. Re-run the full gate on that frozen tree yourself — this run is the evidence.
+4. Only then launch reviewer(s).
+5. On any finding, open the cited `file:line` in the *current* file before writing a fix prompt.
+
+Corollary for late-arriving reports: a review that lands after you have already shipped is not a
+verdict on the shipped code. Triage each finding against current source — "already fixed" and
+"real, fix and re-ship" are both normal outcomes, and both must be *stated* rather than quietly
+resolved.
+
+See `references/failure-path-verification.md` for proving the post-fix failure path on the deployed
+app rather than trusting green tests.
+
 ## Post-approval release sequence
 
 Once the gate says APPROVED, ship in this order and verify each step with its own evidence:

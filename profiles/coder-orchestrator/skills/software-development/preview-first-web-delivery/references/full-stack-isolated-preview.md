@@ -4,8 +4,8 @@ Use when a previewed UI depends on backend changes that are not deployed to prod
 
 ## Topology
 
-- SPA: `/previews/<slug>/`
-- Preview API: `/previews/<slug>/api/v1/`
+- SPA: `https://dev-<app>-<slug>.<domain>/` (own subdomain vhost, `root` at the preview assets)
+- Preview API: `/api/v1/` proxied to the isolated preview API port
 - Local API listener: a dedicated loopback port
 - Data: copied or sanitized non-production database
 - Production API/data: unchanged
@@ -15,7 +15,7 @@ Use when a previewed UI depends on backend changes that are not deployed to prod
 1. Build the feature API binary from the isolated worktree.
 2. Copy the production-like database to a preview-only path; never point the preview process at production data when migrations or writes are possible.
 3. Start the API on `127.0.0.1:<preview-port>` with an explicit preview DB path. Avoid sourcing loosely formatted environment files as shell code; pass only required environment variables.
-4. Add an Nginx `location ^~ /previews/<slug>/api/v1/` before the SPA location. Rewrite the preview prefix to `/api/v1/` and proxy to the preview port.
+4. Add an Nginx `location ^~ /api/v1/` in the preview vhost before the SPA location. Rewrite the preview prefix to `/api/v1/` and proxy to the preview port.
 5. Build the SPA with both the preview asset base and preview API base. Also inject matching runtime basename/API globals if the app uses them.
 6. Publish with a clean copy into only the exact preview directory.
 

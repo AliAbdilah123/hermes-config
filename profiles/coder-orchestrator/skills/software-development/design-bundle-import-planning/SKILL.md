@@ -35,7 +35,17 @@ committed under `designs/`, a canonical markdown plan, and two published review 
 - Note which screens imply *new routes* vs. new panels inside one route; the plan must state
   which existing route each screen lands on.
 
-## 2. Repo placement
+## 2. Establish the target before repo placement
+
+First determine whether the bundle belongs to an existing repository.
+
+- Search likely project roots by the bundle/product name, but do not infer affiliation from a nearby repository, a convenient domain, or an available nginx route.
+- If a target repository exists, inspect its real stack and seams before planning, then follow the existing-repository placement workflow below.
+- If **no repository was supplied or found**, treat the work as a greenfield product plan. Save the canonical plan under the neutral home-level `~/docs/.hermes/plans/` collection, publish review pages through the neutral docs route, and state clearly that proposed stack and paths are assumptions pending approval.
+- In greenfield mode, do not invent an existing-code gap table. Replace it with `Bundle capability | Proposed product behavior | MVP phase`, define domain semantics and invariants, and put repository location/stack in Open Questions.
+- Do not copy reference files into an unrelated repository merely to satisfy the usual `designs/` convention. Preserve the uploaded archive in place; copy it into `<new-project>/designs/` only when implementation begins or the user explicitly requests repository creation.
+
+### Existing-repository placement
 
 - Copy verbatim: `<project>/designs/<screen_slug>/code.html` plus the design-system markdown at
   `designs/<design_system>.md`. Do not reformat, retheme, or "fix" the prototypes.
@@ -51,9 +61,9 @@ committed under `designs/`, a canonical markdown plan, and two published review 
 
 ## 3. What makes the plan approvable
 
-Land the mockup on the real codebase first — never write tasks against an imagined app.
+When an existing repository is established, land the mockup on the real codebase first—never write tasks against an imagined app. For greenfield work, explicitly label the architecture as proposed and use domain-level paths until the repository/stack is approved.
 
-- Name real seams with file paths: static embedding/allowlist, route table, schema migration
+- Name real seams with file paths when they exist: static embedding/allowlist, route table, schema migration
   point (`user_version` chain in `store.Open()` for Go/SQLite, Alembic head, etc.),
   parsers/validators, existing provider clients.
 - Build a **gap table**: `Area | Today | Gap vs design`. Readers approve faster from this than
@@ -68,9 +78,24 @@ Land the mockup on the real codebase first — never write tasks against an imag
 - Schema is additive only: next `user_version`, `CREATE TABLE IF NOT EXISTS`, no destructive
   DDL. For migration verification, copy the DB (`cp data/x.db /tmp/o.db`) and check
   `pragma user_version` on the copy — never on the live file.
-- Keep to the ladder: stdlib clients mirroring an existing package, no new dependencies, no
-  Tailwind in the app (porting by hand costs ~one task per screen but keeps the bundle
-  dependency-free and CSP-friendly).
+- Keep to the ladder: stdlib clients mirroring an existing package, no unnecessary dependencies,
+  and no Tailwind CDN/runtime copied from the prototype. Port styles through the app's real build
+  and component system so the result stays CSP-friendly.
+- **Honor the user's established UI framework default explicitly.** If Magic UI is the default,
+  name it in the architecture, stack, feature groups, and implementation tasks—not merely as
+  optional decoration. Use Magic UI as the visual/component layer and shadcn/Radix as the
+  accessible interaction foundation where appropriate. Map bundle motifs to concrete components
+  (for example Dot Pattern canvas, Magic Card nodes, Border Beam selection, Bento Grid analytics,
+  Animated Circular Progress, and Dock navigation) while respecting reduced motion.
+- **For complicated interaction mechanics, select a proven library before planning custom code.**
+  Mindmaps, node graphs, rich editors, charts, schedulers, and similar surfaces require a brief
+  library evaluation. Prefer a mature free/open-source package compatible with the chosen stack;
+  verify its current package name, license, maintenance, and required mechanics. State exactly
+  what the library owns versus what remains app-specific. For a React mindmap, React Flow
+  (`@xyflow/react`, MIT) is a strong default for pan/zoom, edges, handles, dragging, selection,
+  touch, custom nodes, and fit-view; the app should own domain invariants, persistence, visual
+  node components, and an accessible tree/list fallback. Do not propose a custom canvas engine
+  unless acceptance criteria prove the library insufficient.
 - Unknowns go in **Open Questions** (token accounting without provider usage, secret storage by
   env vs. DB, provider/model choice, source of truth for a new entity). Never bury them as
   assumptions.

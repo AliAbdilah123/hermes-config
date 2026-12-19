@@ -1,6 +1,6 @@
 # Preview subpath payment return isolation
 
-Use when a provider-backed preview is mounted below `/previews/<slug>/` while production uses the same host.
+Use when a provider-backed preview runs on its own subdomain (`https://dev-<app>-<slug>.<domain>/`) while production uses a different hostname. Provider-facing URLs must be built from that preview base, never the production origin.
 
 ## Failure signature
 

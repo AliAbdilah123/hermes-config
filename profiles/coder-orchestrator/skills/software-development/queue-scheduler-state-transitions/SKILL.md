@@ -99,3 +99,5 @@ See `references/future-dated-head-of-line.md` when a future-dated head item must
 See `references/review-phase-replies-and-text-approval.md` when feedback must reset the workflow phase, proposal-only output was misclassified as done, text replies should share the button approval transition, or an already-misclassified persisted row needs an auditable repair.
 
 See `references/account-scoped-live-and-backfill-queues.md` when live events and historical recovery share a durable per-account queue; it covers account-scoped leases, explicit live priority, failure barriers, onboarding fallback, provider-boundary honesty, and behavioral E2E requirements.
+
+See `references/time-driven-default-logging-and-catch-up.md` when configured local-time defaults must run without page traffic and recover missed dates after restart; it covers deterministic time seams, bounded catch-up, timezone/day eligibility, repetition shortfalls, per-note idempotency, timer shutdown, and release tests.

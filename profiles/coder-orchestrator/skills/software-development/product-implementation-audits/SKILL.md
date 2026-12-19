@@ -43,6 +43,18 @@ When the user says "reevaluate based on the current state of code" (or asks whet
 4. Name the **corrections the re-evaluation forces**: features the plan framed as greenfield but which are actually a migration of a live model. For each, state what already exists and what the migration must preserve (e.g. charge identity is a `period_key` string, `group_members` is a composite-key table every query reads, an enum is still binary, the only payment endpoint is admin-only, there is no scheduler).
 5. Update both the canonical markdown and the published HTML review artifact, re-publish with a fresh cache-busting query, and verify HTTP 200 + that the new heading is present in the public body. See `references/plan-reevaluation-against-code.md`.
 
+## Final approval gate review of uncommitted work
+
+When the ask is a release decision ("final approval review", "approve or block", "verify the cited findings are resolved"), the deliverable is a verdict backed by reproduced defects, not a re-read of the diff. Ordering matters:
+
+1. `git status --short` + `git diff --stat` first. Uncommitted means the tree can move under you — re-run `stat -c '%y %n' <changed files>` before citing any `file:line`. If mtimes changed mid-review (the parent was still editing), say so in the report rather than silently citing stale lines.
+2. Verify each *previously cited* finding in current source and state "Resolved" with the line that fixes it. A finding is resolved only when the code path that produced it can no longer execute — a new test name is not evidence.
+3. Hunt new blockers by category, not by reading order: data loss, idempotency/retry, timezone and local-date boundaries, user scoping, atomicity, default-value semantics, aggregation semantics, accessibility, responsive overflow.
+4. Reproduce, don't assert. Each blocking finding gets executable evidence: a throwaway `/tmp/probe*.ts` run with `npx tsx` against the real store/domain module, or a live HTTP/browser probe. Anything that fails to reproduce is a "hypothesis", never a blocker.
+5. Prove the negative where the user asked for it. "No overflow at 320/390/768/1440" and "no unauthorized read" are findings too, and cheap to verify.
+
+See [references/release-approval-gate-review.md](references/release-approval-gate-review.md) for the probe recipes (in-memory store probes, cookie-jar → CDP session handoff, multi-viewport overflow scan), the recurring-schedule/auto-log defect catalog, and verdict formatting.
+
 ## Reporting style
 
 When the user requests low token usage, keep citations exact and collapse repetitive requirements into compact tables. State audit/runtime limitations once, not under every row. Give details primarily for blockers, partial behavior, broken contracts, and architecture violations. Preserve the user’s required output order and exact labels.

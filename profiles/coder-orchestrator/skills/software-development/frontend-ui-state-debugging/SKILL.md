@@ -1,6 +1,6 @@
 ---
 name: frontend-ui-state-debugging
-description: Diagnose React UI controls that appear inert, controlled/uncontrolled overlay state drift, and generic page failures caused by multiple concurrent queries.
+description: Diagnose React UI controls that appear inert, controlled/uncontrolled overlay state drift, missing interactive affordances (pointer cursor, hover states), and generic page failures caused by multiple concurrent queries.
 ---
 
 # Frontend UI State Debugging
@@ -124,6 +124,44 @@ saturated accent fill and reads as the most clickable thing on screen. Add
 `.primary:disabled { background: var(--panel); color: var(--muted); border-color: var(--line); opacity: 1 }`.
 Gate detail-pane footer actions on real selection state (`disabled = !selected`), not just on
 whether the handler would no-op, and assert both the `disabled` property and the computed style.
+
+## Missing interactive affordances (cursor, hover)
+
+"Clicking works but the pointer never changes" is almost never a per-component bug — it means the
+stylesheet has **no base cursor rule** and only a few selectors (`.text-button`, `.select-trigger`,
+menu items) happened to declare `cursor: pointer`. Browsers default `<button>` to `cursor: default`,
+so every `.button`/`.icon-button`/`.segmented` control silently looks non-interactive.
+
+Probe before editing: iterate `document.querySelectorAll('button,a[href],[role=button]')` and print
+`tagName + getComputedStyle(el).cursor`. Unstyled buttons report `"default"` — that is the finding.
+
+Fix is one base rule near the reset, not per-component CSS:
+
+```css
+button:not(:disabled),[role=button]:not([aria-disabled=true]),a[href]{cursor:pointer}
+```
+
+Keeping `:disabled` out matches `button:disabled { cursor: default }` expectations and avoids the
+"pointer on a dead control" variant of the same complaint. Same probe re-run should show `pointer`
+on live buttons and `default` on a `disabled` one.
+
+Migrating to Tailwind does not fix this for you — v4 preflight leaves `<button>` on
+`cursor: default`, so keep (or re-add) the base rule as part of the migration and re-run the probe
+after the rewrite. See `ui-component-registry-adoption`.
+
+Do not reach for a component library because a repo *looks* like shadcn/Magic UI. Check
+`package.json` first: a single hand-written `styles.css` with `.button.primary` classes is plain
+CSS, and the fix is one line — installing shadcn/Magic UI to change a cursor would be a large
+regression for a cosmetic defect.
+
+That is a rule about **cosmetic bug reports**, not about explicit migration requests. When the same
+user later asks "why don't you use Magic UI for buttons?" or "refactor all components to use
+<registry>", that is a separate, larger task: follow `ui-component-registry-adoption` (Tailwind
+wiring, token bridge, vendored registry files, component rewrite) rather than repeating the
+"one-line CSS fix" answer.
+
+See `references/interaction-affordance-audit.md` for the probe, the rule, and the answer to
+"why not Magic UI".
 
 ## Pitfalls
 

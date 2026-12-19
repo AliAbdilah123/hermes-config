@@ -17,14 +17,14 @@ Use for visual web changes that are reviewed in an isolated preview before produ
 1. **Name the target precisely.** Record the environment (preview or production), exact route, state/auth requirements, and viewport. Similar pages are not interchangeable. Treat a full detail page, board modal/inspector, drawer, timeline, and conversation view as separate products until code tracing proves they share the relevant renderer. Name each surface and its purpose before proposing edits.
 2. **Trace route to renderer.** Follow the reported URL through pathname/query parsing to the mounted component and exact content renderer. Evidence from a sibling surface is not evidence for the target. Keep separate navigation, layout, and responsibilities as explicit invariants in the plan and regression tests.
 3. **Make the smallest source change.** Inspect the route component and applicable breakpoint rules. For responsive changes, preserve desktop behavior unless requested otherwise.
-3. **Verify mechanically.** Assert both the requested rule and removal of superseded styling. For a reverted effect, search for and remove its keyframes, selectors, reduced-motion override, and residual background declarations—not just the visible animation declaration.
-4. **Build for the actual preview mount.** Before building a nested SPA preview, inspect the bundler's configured base and explicitly set it to the exact public preview prefix (including its trailing slash when required). After the build, inspect `dist/index.html` and require every entry script, module preload, and stylesheet URL to begin with that preview prefix; a successful build with production asset URLs will publish a blank or mixed-version page. Publish from the package's real output directory, and let a failed copy stop the deployment command—never print or report a success marker after `rsync`/copy failure.
-5. **Render exact public routes.** Exercise each changed route at the relevant viewport. A preview root, HTTP 200, source assertion, or build does not prove a detail route. Before browser QA, fetch the public HTML, extract its entry JS/CSS URLs, and require those exact assets to return 200 with JavaScript/CSS MIME types from the preview namespace—not from production.
-6. **Share deep links.** Give reviewers direct URLs to every changed surface, with a cache-busting query when useful. State plainly that production is unchanged and approval is pending.
-7. **Disambiguate “still unchanged.”** Before editing again, determine whether the reviewer opened production or preview. Compare the viewed URL/environment and served asset. Do not guess or stack another CSS change.
-8. **Revise the same preview.** Keep follow-ups in the existing clean feature worktree and preview. Interpret short corrections literally; when the user narrows the request (for example, “just remove the background”), remove the unrequested effect rather than replacing it with another design.
-9. **Promote only after explicit approval.** Fetch the latest production branch, integrate both independently approved visual changes when requested, rebuild once from the clean integration commit, push, deploy, and render the exact live routes/viewports.
-10. **Clean previews last.** Remove explicit preview routes and assets only after live verification. Remember that a production SPA fallback may still return HTTP 200 for the old preview URL; prove the explicit mount and directory are gone.
+4. **Verify mechanically.** Assert both the requested rule and removal of superseded styling. For a reverted effect, search for and remove its keyframes, selectors, reduced-motion override, and residual background declarations—not just the visible animation declaration.
+5. **Build for the actual preview mount.** Previews are published on their own subdomain (`dev-<app>-<slug>.<domain>`), so build with `VITE_BASE=/` — the retired in-app `/previews/<slug>/` convention forces asset rewriting plus a router basename and leaks the deploy path into user-facing URLs. After the build, inspect `dist/index.html` and require every entry script, module preload, and stylesheet URL to be root-relative (`/assets/...`); a successful build with production-prefixed asset URLs will publish a blank or mixed-version page. Publish from the package's real output directory, and let a failed copy stop the deployment command—never print or report a success marker after `rsync`/copy failure. If the host still serves previews as an app path, migrate it per `references/preview-path-to-subdomain-migration.md` rather than copying an existing `/previews/<slug>/` block.
+6. **Render exact public routes.** Exercise each changed route at the relevant viewport. A preview root, HTTP 200, source assertion, or build does not prove a detail route. Before browser QA, fetch the public HTML, extract its entry JS/CSS URLs, and require those exact assets to return 200 with JavaScript/CSS MIME types from the preview namespace—not from production.
+7. **Share deep links.** Give reviewers direct URLs to every changed surface, with a cache-busting query when useful. State plainly that production is unchanged and approval is pending.
+8. **Disambiguate “still unchanged.”** Before editing again, determine whether the reviewer opened production or preview. Compare the viewed URL/environment and served asset. Do not guess or stack another CSS change.
+9. **Revise the same preview.** Keep follow-ups in the existing clean feature worktree and preview. Interpret short corrections literally; when the user narrows the request (for example, “just remove the background”), remove the unrequested effect rather than replacing it with another design.
+10. **Promote only after explicit approval.** Fetch the latest production branch, integrate both independently approved visual changes when requested, rebuild once from the clean integration commit, push, deploy, and render the exact live routes/viewports.
+11. **Clean previews last.** Remove explicit preview routes and assets only after live verification. Remember that a production SPA fallback may still return HTTP 200 for the old preview URL; prove the explicit mount and directory are gone.
 
 ## Priority columns inside drag-and-drop lists
 
@@ -132,6 +132,17 @@ Verify every sampled card approximately fills its expected track (`card width >=
 
 Treat screenshot findings as test failures: revise the same preview, rebuild, republish, and capture fresh screenshots. Do not share the review URL as ready while a central interactive surface visibly looks unloaded, clipped, or structurally empty. DOM presence and HTTP 200 remain transport/render evidence, not visual-polish evidence.
 
+### Reference-artifact fidelity for interactive canvases
+
+When implementing from supplied static design HTML, compare both what the reference contains and what it deliberately omits. Library defaults and previously useful widgets can become fidelity defects even when functional. For graph/map/canvas surfaces:
+
+1. Search the reference artifact for minimaps, zoom controls, filters, inspectors, and overlays before retaining implementation equivalents.
+2. Render the exact data-backed public route; empty-state or local-fixture screenshots can miss overlays that obscure real nodes.
+3. Inspect edge containment after auto-fit. A successful fit can still leave nodes or handles against the boundary when overlays consume viewport space.
+4. Remove an unreferenced obstructive widget rather than styling around it. Preserve useful accessible controls when they do not materially contradict the design.
+5. Add modest native canvas fit padding when content crowds or clips at edges, then rebuild, republish/restart, and revisit the same route with a fresh cache-buster.
+6. Require the follow-up screenshot to prove the overlay is gone and all visible nodes, labels, and handles are contained before release.
+
 For populated carousels, verify the active image, caption, controls, and pagination form one coherent frame. Labels and metadata must be complete; outgoing or adjacent slides must not appear as accidental slivers. Also inspect whether the selected image plausibly matches its record. If genuine backend/gallery data is semantically mismatched, report it as a data-quality issue rather than fabricating replacement content in a visual-only redesign.
 
 If the normal browser automation path times out, fall back to installed headless Chromium with an explicit viewport, virtual-time budget, `--dump-dom`, screenshot, and captured stderr. Re-run against the exact public URL. Distinguish harmless host-level Chromium noise (such as DBus/AppArmor messages) from page runtime failures using the rendered DOM and screenshot; do not encode a transient browser startup failure as a permanent tool limitation.
@@ -166,6 +177,62 @@ versioned URL returning 200 says nothing about which bytes came back.
 See `references/pixel-measured-css-effect-verification.md` for the copy-paste background-layer
 sheen recipe, the static CSS harness, and the measurement script shape.
 
+## Editable subpath / slug fields
+
+When a record gets a user-editable URL segment (program slug, tenant handle, vanity path), the reviewer expectation is that it reads as a **path**, not as a second name:
+
+- Place the field **immediately below the record's name field**, inside the same identity block — not at the bottom of the form next to unrelated attributes. Put it directly after the name input so it reads as "here is the name, here is its address".
+- Render the fixed portion as a **non-editable prefix inside the same bordered control** (`{origin}/programs/`), with only the segment editable. A bare `/programs/…` hint below a plain text input is not enough — the user asked specifically for a prefixed, non-editable prefix. Use the public origin plus the product's real public path; never interpolate a deploy basename (see "The prefix must be the public address" below).
+- Keep the hint line for the resolved absolute URL, and fall back to the format rule while the value is invalid, so the reviewer always sees either the result or the constraint.
+- Prefix must never truncate. A flex row with a long host ellipsizes the prefix exactly where the distinguishing segment lives. Prefer a two-line stack (`flex-direction: column`) — prefix on its own line, editable segment full-width beneath — and verify untruncated at the narrow form width, not just at desktop.
+
+Two concrete bugs this shape produces, both caught only by inspecting rendered text/computed style:
+
+- **Prefixed twice.** Building the prefix as `${base}/programs/` and then rendering `{prefix}programs/` yields `/programs/programs/`. Keep the full path in one value and render it once; assert the rendered string, not just that it contains `programs/`.
+- **Label rule re-cases the prefix.** A shared rule like `.field span { text-transform: uppercase; font-weight: 700; letter-spacing: .08em }` has higher specificity than the new component class, so the prefix renders `HTTPS://DEV-HOST/PROGRAMS/...` and reads like a label. Scope the override to beat it (`.field .path-prefix`) and verify `getComputedStyle(el).textTransform`, not the visual guess.
+
+Verify by measurement: prefix and input rects must not overlap, `prefix.scrollWidth <= prefix.clientWidth + 1`, and the composed prefix text must contain the path segment exactly once.
+
+### The prefix must be the public address, not the deploy path
+
+Deriving the displayed prefix from the bundler base (`import.meta.env.BASE_URL`, `window.__BASENAME__`, `document.baseURI`) is the single most common way this field ships wrong:
+
+```ts
+// WRONG: the deploy base leaks in (preview renders /previews/<slug>/programs/, prod /projects/<app>/programs/)
+`${location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, '')}/programs/`
+// RIGHT: what a member would type or share
+`${location.origin}/programs/`
+```
+
+The asset base is deployment topology; the address users copy is a product contract. Keep them as separate constants, and if a real public mount subpath exists, expose it explicitly as a public-base env var instead of reading it off the asset base. The reviewer's complaint ("why does it have `/previews/<slug>`?") is the tell that the two were conflated.
+
+For the test, assert the **literal** expected string (`http://localhost:3000/programs/`). A test that computes the expectation from `BASE_URL` re-derives the bug and passes while the UI is wrong.
+
+### Default the segment from the name, then stop tracking
+
+An empty slug field on a record that already has a name is a data-entry chore. Derive it from the name while the admin has not touched it:
+
+```ts
+slug: slugEdited ? form.slug : slugify(identity.name)   // slugify must mirror the API's
+```
+
+- Initialise `slugEdited` from whether the saved slug differs from `slugify(savedName)` — a slug that differs was chosen deliberately and must survive renames, because it is the link members already hold.
+- An emptied slug on blur clears the flag and resumes tracking.
+- Mirror the backend `slugify` exactly (same lowercase-alnum-runs-joined-by-dashes rule) so the derived value passes server validation on first save. Add one focused test for the derivation, one for "custom slug survives rename", and keep the mirror next to the form types rather than duplicating it per component.
+
+## Verifying a rendered control that tests cannot find
+
+When a Testing Library query fails with "Unable to find an element with the text" but the source clearly renders it, do not guess at matcher variants. Write a throwaway debug test that dumps the real DOM and delete it afterward:
+
+```js
+render(/* same tree as the failing test */)
+await screen.findByLabelText('Public address')
+console.log('PREFIX=', JSON.stringify(document.querySelector('.path-prefix')?.textContent))
+console.log('HINT=', JSON.stringify(document.querySelector('#slug-hint')?.textContent))
+```
+
+The dump immediately distinguishes the three usual causes: the string is split across elements, the value is duplicated (`/programs/programs/`), or it comes from an env/base value different than assumed (`import.meta.env.BASE_URL`, not the vite `base` literal — jsdom often reports `/` where the build has `/previews/<slug>/`). Fix the source, assert against the same expression the component uses, and remove the debug file.
+
 ## Completion requires the running app
 
 For every completed implementation, rebuild and restart or republish the actual application as its runtime requires, then verify the changed interaction on that running instance. A successful source edit and local build are intermediate evidence only; never report the implementation as complete or tell the user they should see it until the deployed/restarted app serves the new asset and the exact UI flow has been exercised.
@@ -187,4 +254,4 @@ When users have questioned whether work stopped, proactively post the next state
 
 Never say “done” or imply the user should see a preview-only change on production. Do not promote backend data, generated URLs, HTTP health, or source tests into UI proof: for notification/navigation work, click the actual rendered dropdown item and prove the destination UI opens in the required state.
 
-See `references/truthful-status-and-role-sensitive-e2e.md` for role-overlap and exact-interaction verification patterns. See `references/distinct-detail-surfaces-and-session-reverts.md` for route-to-renderer disambiguation and safe correction when work touched the wrong UI surface. See `references/nested-spa-preview-publication.md` for a compact build-base, fail-fast publication, asset-graph, and blank-page diagnosis recipe. When legacy shared subpaths and root-mounted project domains coexist, use `references/canonical-host-and-build-base-discovery.md` to derive the canonical host and bundler base from active routing before deployment or E2E. For requests to copy an application rather than its marketing site, use `references/application-copy-targeting.md` to resolve the interactive target and verify functional parity. For whole-product visual migrations, use `references/full-product-ui-revamp-gates.md` to define a route/surface matrix, transactional navigation requirements, deterministic independent-review criteria, and release gates before implementation. When an approved HTML/CSS artifact must become a real data-backed frontend, use `references/exact-design-artifact-to-data-backed-frontend.md`; it prevents feature-list reinterpretation, requires settled API-backed screenshots, and covers fixed-mobile-nav screenshot artifacts.
+See `references/truthful-status-and-role-sensitive-e2e.md` for role-overlap and exact-interaction verification patterns. See `references/preview-path-to-subdomain-migration.md` when moving previews off an in-app `/previews/<slug>/` path onto per-task subdomains (wildcard-cert check, vhost shape, 410 retirement of the old paths, port-in-use restart loop, and the library-wide doc sweep). See `references/distinct-detail-surfaces-and-session-reverts.md` for route-to-renderer disambiguation and safe correction when work touched the wrong UI surface. See `references/nested-spa-preview-publication.md` for a compact build-base, fail-fast publication, asset-graph, and blank-page diagnosis recipe. When legacy shared subpaths and root-mounted project domains coexist, use `references/canonical-host-and-build-base-discovery.md` to derive the canonical host and bundler base from active routing before deployment or E2E. For requests to copy an application rather than its marketing site, use `references/application-copy-targeting.md` to resolve the interactive target and verify functional parity. For whole-product visual migrations, use `references/full-product-ui-revamp-gates.md` to define a route/surface matrix, transactional navigation requirements, deterministic independent-review criteria, and release gates before implementation. When an approved HTML/CSS artifact must become a real data-backed frontend, use `references/exact-design-artifact-to-data-backed-frontend.md`; it prevents feature-list reinterpretation, requires settled API-backed screenshots, and covers fixed-mobile-nav screenshot artifacts.

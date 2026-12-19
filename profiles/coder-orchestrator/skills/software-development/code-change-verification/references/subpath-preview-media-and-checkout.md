@@ -2,11 +2,13 @@
 
 ## API-hosted uploads
 
-Treat API-returned `/uploads/...` paths as API-hosted media, not SPA-public assets. When the runtime API base is `/previews/<slug>/api/v1`, resolve media beneath `/previews/<slug>/uploads/...` and add a preview-specific Nginx proxy before the SPA fallback:
+Treat API-returned `/uploads/...` paths as API-hosted media, not SPA-public assets. Previews run on their own subdomain (`dev-<app>-<slug>.<domain>`), so media resolves as `https://dev-<app>-<slug>.<domain>/uploads/...`. Add an uploads alias in the preview vhost before the SPA fallback:
 
 ```nginx
-location ^~ /previews/<slug>/uploads/ {
-    proxy_pass http://127.0.0.1:<preview-port>/uploads/;
+location ^~ /uploads/ {
+    alias /tmp/komuna-preview-<slug>/uploads/;
+    expires 7d;
+    add_header Cache-Control "public, immutable";
 }
 ```
 
@@ -17,8 +19,8 @@ For attendee pictures, trace the whole contract: SQL joins the profile field, sc
 Verification must include:
 
 1. One real uploaded product image and one real uploaded package image through the public preview URL, each returning `200` with an image MIME type.
-2. The exact rendered public product route containing `/previews/<slug>/uploads/product/...` in its DOM.
-3. An exact rendered package-bearing public surface containing `/previews/<slug>/uploads/package/...`, not a placeholder.
+2. The exact rendered public product route containing `/uploads/product/...` in its DOM (resolved against the preview subdomain).
+3. An exact rendered package-bearing public surface containing `/uploads/package/...`, not a placeholder.
 4. Browser runtime errors classified separately from host Chromium warnings.
 
 Do not report media fixed from the admin form preview, source diff, build, or direct origin response alone.
@@ -38,12 +40,10 @@ Public verification sequence:
 
 ## Build-base trap
 
-Build with both exact values in one command:
+Previews are published on their own subdomain (`dev-<app>-<slug>.<domain>`), so build at the subdomain root:
 
 ```bash
-VITE_BASE=/previews/<slug>/ \
-VITE_API_BASE_URL=/previews/<slug>/api/v1 \
-  npm run build
+VITE_BASE=/ npm run build
 ```
 
-After publishing, inspect public HTML. Asset URLs must begin `/previews/<slug>/assets/`, not a production prefix. A successful default build can silently publish new HTML that still loads production assets.
+After publishing, inspect public HTML. Asset URLs must be root-relative `/assets/...`, not a production prefix. A successful default build can silently publish new HTML that still loads production assets. Do not resurrect the retired `/previews/<slug>/` convention to "fix" a production-prefixed build.

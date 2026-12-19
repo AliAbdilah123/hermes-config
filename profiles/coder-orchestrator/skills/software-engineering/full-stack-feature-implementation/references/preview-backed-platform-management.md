@@ -8,8 +8,8 @@ Use when a review-stage SPA feature adds backend endpoints or real mutations suc
 - Create the preview SQLite database with `.backup` or `VACUUM INTO`; never raw-copy a live DB plus WAL.
 - Run the candidate API on an unused loopback port with explicit DB and address environment values targeting the snapshot.
 - Give review-lived preview APIs a supervised process/service rather than an ephemeral shell process; verify it remains active.
-- Proxy a preview-scoped API prefix (for example `/previews/<slug>/api/v1/`) to the candidate API and inject that exact prefix as the SPA API base. Do not let a real review form mutate production.
-- Verify preview basename, API base, deep routes, candidate asset hash, expected auth response, authenticated DTO shape, and production asset/API separation.
+- Give the preview its own subdomain vhost (`dev-<app>-<slug>.<domain>`) with `/api/v1/` proxied to the candidate API. Do not use an in-app `/previews/<slug>/` prefix or let a real review form mutate production.
+- Verify the preview vhost serves the candidate asset hash, deep routes, expected auth response, authenticated DTO shape, and production asset/API separation.
 - Keep binaries and snapshots untracked; remove the preview process, route, DB, and assets after rejection or successful promotion.
 
 ## Reused sibling-route component pitfall

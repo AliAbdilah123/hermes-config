@@ -2,15 +2,17 @@
 
 ## Asset-prefix discovery
 
-Before writing preview-server substitutions, inspect the emitted `dist/index.html`. Do not assume the build references `/assets/`; an artifact may retain its production prefix such as `/projects/<app>/assets/`.
+Before writing preview-server rules, inspect the emitted `dist/index.html`. Do not assume the build references `/assets/`; an artifact may retain its production prefix such as `/projects/<app>/assets/`.
 
-Rewrite the prefix actually present to `/previews/<slug>/assets/`, then publicly fetch the transformed HTML and extract all local JS/CSS URLs. Every extracted asset must return its real MIME type rather than an SPA HTML fallback.
+Previews are published on their own subdomain (`dev-<app>-<slug>.<domain>`), so the correct fix is `VITE_BASE=/` — not rewriting the prefix to `/previews/<slug>/assets/`. That path convention is retired; a `sub_filter` asset rewrite means the preview was not migrated.
+
+Publicly fetch the HTML and extract all local JS/CSS URLs. Every extracted asset must return its real MIME type rather than an SPA HTML fallback.
 
 Use a unique query parameter when checking newly changed HTML through a CDN so the evidence is fresh.
 
 ## Evidence boundary
 
-HTTP 200, correct transformed HTML, valid asset MIME types, and deep-route SPA fallback prove publication plumbing only. They are not browser-render verification.
+HTTP 200, correct HTML, valid asset MIME types, and deep-route SPA fallback prove publication plumbing only. They are not browser-render verification.
 
 For browser evidence:
 

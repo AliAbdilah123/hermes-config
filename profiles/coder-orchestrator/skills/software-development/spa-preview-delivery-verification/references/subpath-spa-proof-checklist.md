@@ -1,16 +1,21 @@
-# Subpath SPA proof checklist
+# Preview proof checklist
+
+Previews live on their own subdomain (`dev-<app>-<slug>.<domain>`). In-app
+`/previews/<slug>/` paths are retired and return 410.
 
 ## Build identity
 
-- [ ] Public base is exactly `/previews/<slug>/`.
-- [ ] Runtime router basename matches that path.
-- [ ] API base is explicit and does not resolve to SPA HTML.
-- [ ] Generated asset URLs include the preview prefix.
+- [ ] Public base is exactly `/` (`VITE_BASE=/`).
+- [ ] Runtime router basename is `/` — no `__BASENAME__` injection.
+- [ ] API base resolves to the preview vhost's `/api/v1/` proxy, not SPA HTML.
+- [ ] Generated asset URLs are root-relative (`/assets/...`).
 
 ## Server identity
 
-- [ ] Explicit preview location has priority over production fallback.
-- [ ] Preview `try_files` fallback points to preview `index.html`.
+- [ ] Preview vhost exists for the preview hostname and has priority over production.
+- [ ] Preview `try_files` fallback points at preview `index.html`.
+- [ ] `/api/v1/` proxies to the isolated preview API port.
+- [ ] `/uploads/` aliases the preview uploads directory.
 - [ ] Configuration validates and reload succeeds.
 - [ ] Production files/hashes are unchanged.
 
@@ -20,7 +25,7 @@ Record URL, status, and content type for:
 
 | Probe | Expected |
 |---|---|
-| Preview root | 200 HTML from preview |
+| Preview root | 200 HTML from preview vhost |
 | Hashed JS | 200 JavaScript MIME |
 | Hashed CSS | 200 CSS MIME |
 | SPA deep route | 200 preview HTML |

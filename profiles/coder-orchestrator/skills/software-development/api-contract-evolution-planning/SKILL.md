@@ -52,6 +52,19 @@ HTTP paths cannot contain literal spaces. If a requested label contains spaces, 
 
 After edits, verify HTTP 200 and exact content markers for every new endpoint and environment variable. Also assert that old endpoints, obsolete tables, draft IDs, and superseded terms are absent. See `references/contract-revision-checklist.md`.
 
+## User-editable URL segments (slug / handle / vanity path)
+
+Adding `PATCH` support for a record's public URL segment looks like a one-field change and is not. Before writing the validator, answer these from the existing resolver, not from assumption:
+
+1. **What does the public route already accept?** Trace the resolve function. A record lookup that matches `id OR stored_slug OR slugify(name)` accepts far more than the stored column. A uniqueness check that only queries the stored column therefore lets a new slug silently steal an existing record's route.
+2. **Reject collisions on every accepted form.** Check the stored column for other records *and* compare against each other record's name-derived slug. Return distinct error codes (`slug_taken` vs `slug_conflicts_with_program_name`) so the UI can explain the actual conflict, and prove the route still lands on the original owner with a test that clears the other record's stored slug first — otherwise the test passes for the wrong reason.
+3. **Distinguish "omitted" from "empty".** Use a pointer (`*string`) or equivalent tri-state so an absent field means "keep the current value" and an explicit empty string can mean "no change" or a clear rejection — never a silent overwrite of a working URL. Update with `slug=COALESCE(?,slug)` and assert that a save without the field leaves the slug intact.
+4. **Validate against the same rule the resolver can produce.** Round-trip through the project's own slugify (`slugify(value) == value`) so only normalizable inputs are accepted; length-limit at the column's real ceiling.
+5. **Exclude self on update.** Re-saving the record's own current slug must succeed; scope the uniqueness query with `id <> ?`.
+6. **Document the accepted forms in the API reference.** Say explicitly that the path parameter accepts id, stored slug, and name-derived slug, and list the exact error codes — future callers otherwise assume only the stored slug resolves.
+
+Leave surrounding slugs (product, package) untouched unless asked; a new constraint on one entity's slug does not imply the same rule elsewhere.
+
 ## Pitfalls
 
 - Renaming endpoint headings while leaving old tasks and acceptance criteria intact.
@@ -59,3 +72,5 @@ After edits, verify HTTP 200 and exact content markers for every new endpoint an
 - Saying “supports bulk” without defining one-item behavior and atomic rollback.
 - Putting provider secrets in client-visible capability/config endpoints.
 - Treating a user’s invalid path spelling literally instead of safely normalizing it.
+- Adding uniqueness to a new mutable identifier without re-reading the public route resolver; `id OR slug OR slugify(name)` lookups mean a stored-column-only uniqueness check lets one record shadow another's URL.
+- Deserializing an optional mutable identifier into a plain `string`, so "field omitted" and "field explicitly empty" both become `""` and a routine settings save can wipe a working URL.

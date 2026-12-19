@@ -7,14 +7,9 @@ description: Safe Komuna Go/SQLite operations and payment hardening.
 
 ## Reference playbooks
 
-- `references/booking-cancellation-compensation-vouchers.md` — atomic cancellation compensation.
-- `references/deferred-subscription-renewal-cancellation.md` — deferred renewal cancellation.
-- `references/subscription-checkout-idempotency.md` — subscription purchase blocking.
-- `references/payment-webhook-fulfillment-hardening.md` — secure payment fulfillment.
-- `references/xendit-payment-hardening-and-preview-gates.md` — Xendit hardening and preview gates.
-- `references/post-purchase-wallet-voucher-arrival.md` — verified wallet animations and honest fixtures.
-- `references/payment-production-promotion-and-preview-cleanup.md` — production promotion, browser proof, cache-busting, and preview teardown.
-- `references/slug-link-audit.md` and `references/product-route-slug-resolution-and-manager-scope.md` — route/slug safety.
+- Payments/commerce (all under `references/`): `booking-cancellation-compensation-vouchers`, `deferred-subscription-renewal-cancellation`, `subscription-checkout-idempotency`, `payment-webhook-fulfillment-hardening`, `xendit-payment-hardening-and-preview-gates`, `payment-production-promotion-and-preview-cleanup`.
+- `references/post-purchase-wallet-voucher-arrival.md` — wallet voucher arrival.
+- `references/slug-link-audit.md`, `references/product-route-slug-resolution-and-manager-scope.md`, and `references/program-slug-editing-name-shadow.md` — route/slug safety, incl. admin-editable program slug and its name-shadow guard.
 - `references/wallet-package-name-display.md` and `references/admin-products-metric-and-cancellation-policy.md` — commerce UI rules.
 - `references/spa-preview-routing-and-isolated-api.md` — isolated SPA/API previews.
 - `references/product-slug-create-backfill.md` — Product slug creation/backfill pitfall: nullable product slugs can hide activated sessions from program-wide upcoming-session lists.

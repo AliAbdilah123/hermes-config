@@ -14,3 +14,45 @@ Use this when the workspace verifier does not recognize a canonical command, eve
 10. Confirm cleanup in the same shell invocation (`rm`, disable the trap, then `test ! -e "$verify"`) before reporting that the temporary verifier was removed. A trap alone is not evidence of cleanup, and the shell's printed script path plus exit code should be retained in the final summary.
 
 A successful final marker is useful only after every preceding command and runtime assertion is guarded by `set -e` and has genuinely passed.
+
+## Public E2E when the repo has no Playwright dependency
+
+Do not conclude "browser QA unavailable" because the project lacks `playwright`. Reuse an
+installed copy from a sibling project and point at an existing browser binary — that keeps
+the repo's dependency list untouched:
+
+```bash
+NODE_PATH=/home/ubuntu/projects/<other>/node_modules node /tmp/<proj>-e2e.mjs
+```
+
+```js
+const browser = await chromium.launch({
+  executablePath: '/home/ubuntu/.cache/ms-playwright/chromium_headless_shell-1234/chrome-linux/headless_shell',
+});
+```
+
+Check `ls ~/.cache/ms-playwright` for the installed revision; the version Playwright looks
+for by default often differs from what is on disk. For a mobile screenshot, set
+`newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })` and inspect the
+PNG, because the interactive browser session may stay at 1280px no matter what the page asks
+for.
+
+Write the E2E so failures are data assertions, not selector luck:
+
+- Query the same API the UI writes to (`/api/todos/today`) and assert the persisted shape —
+  value, `criterionKind`, and that a repeated action replaced rather than appended.
+- Scope a card with `heading.locator('xpath=ancestor::div[.//button[normalize-space()="+1"]][1]')`
+  instead of `.last()` on a `div` filter, which resolves to the wrong ancestor.
+- Log in through the real form, but click `form button[type="submit"]` — a
+  `getByRole('button', {name: /Create account|Sign in/})` regex matches the two toggle
+  buttons and fails strict mode.
+- Keep the run non-zero-exit on failure and print one `ok -` line per check so the final
+  transcript is the evidence.
+
+## Prove a background scheduler, not just its unit test
+
+When the change adds a timer/cron/queue, a passing store-level test proves the function, not
+that anything fires. Verify with the page untouched: create the record via API, read a
+derived endpoint before any UI request, wait one tick interval, read again, then read after a
+second tick and assert the values are identical (idempotent). Record that sequence verbatim
+in the summary; "the scheduler is started at boot" in the diff is not evidence.

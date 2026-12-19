@@ -1,15 +1,15 @@
 # Nested SPA preview publication
 
-Use when a Vite-style SPA is served below a path such as `/previews/<name>/`.
+Use when a Vite-style SPA preview is published. Previews get their **own subdomain** (`dev-<app>-<name>.<domain>`) — the older in-app `/previews/<name>/` path is retired.
 
 ## Build and publish
 
-1. Discover the package root, bundler output directory, and public mount.
-2. Build with the exact mount as the asset base, including a trailing slash when required:
+1. Discover the package root, bundler output directory, and preview document root.
+2. Build at the subdomain root:
    ```sh
-   VITE_BASE=/previews/<name>/ npm run build
+   VITE_BASE=/ npm run build
    ```
-3. Before publication, assert `dist/index.html` points every entry script, module preload, and stylesheet into `/previews/<name>/assets/`; reject production prefixes such as `/projects/app/assets/`.
+3. Before publication, assert `dist/index.html` points every entry script, module preload, and stylesheet at root-relative `/assets/...`; reject production prefixes such as `/projects/app/assets/`.
 4. Publish from the package output directory under fail-fast semantics:
    ```sh
    set -eu
@@ -27,4 +27,4 @@ Use when a Vite-style SPA is served below a path such as `/previews/<name>/`.
 
 ## Blank-page diagnosis
 
-If the page is blank after a successful build, inspect public HTML first. A common cause is a preview HTML shell that references production-prefixed assets, loading a different bundle with an incompatible runtime basename. Rebuild with the preview base rather than patching application code or copying production assets into the preview namespace.
+If the page is blank after a successful build, inspect public HTML first. A common cause is a preview HTML shell that references production-prefixed assets, loading a different bundle with an incompatible runtime basename. Rebuild with `VITE_BASE=/` rather than patching application code or copying production assets into the preview namespace.

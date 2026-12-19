@@ -183,6 +183,47 @@ sudo rm -rf /var/www/html/<slug>   # if an old domain-specific build dir exists
 - `sub_filter_types text/html` may produce a harmless warning about duplicate MIME types if multiple projects use it — this is safe to ignore.
 - Never redirect the domain root to `/projects/<slug>/`. The user wants clean URLs.
 
+## Per-task preview subdomains (never in-app `/previews/` paths)
+
+Parallel work gets its own hostname, not a path under the production host. A path mount forces
+`VITE_BASE=/previews/<slug>/`, `sub_filter` asset rewriting, and a router basename — and every one
+of those is deploy topology that leaks into user-facing URLs (a share link or "public address"
+field ends up rendering `https://host/previews/<slug>/programs/...`).
+
+```nginx
+# /etc/nginx/projects/<app>-<task>-preview.conf
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dev-<app>-<task>.ahsanworks.com;
+
+    client_max_body_size 6m;
+    root /var/www/html/<app>-previews/<task>;
+
+    location ^~ /api/v1/ { proxy_pass http://127.0.0.1:<port>/api/v1/; ... }   # before location /
+    location ^~ /uploads/ { alias /tmp/<app>-preview-<task>/uploads/; }
+    location / { try_files $uri $uri/ /index.html; }
+}
+```
+
+- Build with `VITE_BASE=/`; `dist/index.html` must emit root-relative `/assets/...`. No
+  `__BASENAME__`/`__API_BASE__` injection is needed at a subdomain root.
+- Behind a proxied CDN, a wildcard edge cert (`*.ahsanworks.com`) usually covers one-label
+  subdomains, so the origin vhost needs **only `listen 80`** — do not copy a 443/letsencrypt block.
+  Check with `sudo -n certbot certificates | grep -i 'Domains.*\*'` and
+  `curl -sv https://<host>/ 2>&1 | grep -i subjectAltName`.
+- Keep the API proxy and uploads alias **above** `location /`, or the SPA fallback answers API
+  calls with `index.html` and returns 200.
+- Retire old path mounts explicitly instead of deleting them silently:
+  `location = /previews { return 410; }` + `location ^~ /previews/ { return 410; }`. Without this
+  the old preview URL keeps returning the production shell with 200 and looks like a working
+  preview of the wrong thing.
+- Run the preview API as a systemd unit, not an ad-hoc background process, so the review URL
+  outlives the session. If `systemctl status` shows a restart loop with
+  `bind: address already in use`, an earlier process still owns the port — `pkill -f <workdir>`
+  may not reach it: `ss -lptn 'sport = :<port>'`, `sudo -n fuser -k <port>/tcp`, then restart and
+  confirm with `systemctl is-active` plus a local health curl.
+
 ## Renaming a Path-Mounted Static Project
 
 Treat a rename as an identity and routing cutover, not merely a directory move:

@@ -16,7 +16,7 @@ Use this when a feature spans schema/API/UI and the repository already has unrel
 - Discover the production runtime database from the process environment or service definition.
 - For live SQLite, use `.backup` or `VACUUM INTO`, then run `PRAGMA integrity_check` and prerequisite row counts.
 - Run the feature API on a unique loopback port with the copied database.
-- Proxy `/previews/<slug>/api/v1/` before the SPA location.
+- Proxy `/api/v1/` to the isolated preview API inside the preview's own subdomain vhost, before the SPA `location /` fallback.
 - Build with both the exact SPA base and preview API base; do not rely on HTML injection when compile-time environment variables govern requests.
 - Verify public API returns JSON and deep routes return preview HTML containing the preview bundle hash.
 

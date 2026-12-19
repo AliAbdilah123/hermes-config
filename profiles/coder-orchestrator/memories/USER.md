@@ -1,10 +1,10 @@
-Delivery: small fixes now; plan complex work. Implementations: build/restart, deploy, public E2E, changelog, commit/push; READY after E2E. Test DB for schema changes.
+Delivery: small fixes now; plan complex work. Build/restart, deploy, public E2E, changelog, commit/push; READY after E2E.
 §
-Coding: always Codex; concise; no Docker; ask before worktrees. UI: accessible shadcn/Radix/Base + purposeful Magic UI; editable; one standout/page.
+Coding: Codex; concise; no Docker; ask before worktrees. UI: accessible shadcn/Radix + real Magic UI; editable; one standout/page. Documents: support key points with useful visuals (charts, illustrations, web images).
 §
 Komuna: Simple product optional/default None; owned vouchers persist without checkout. Simple forms hide manager/custom/stale values; discovery preserves pricing/visibility; exact visuals need public E2E.
 §
-Komuna preview: isolated route; production requires approval. After deploy remove preview/worktree/branch and verify remote master. Remove rejected previews; use real Xendit test invoices.
+Komuna preview: own subdomain dev-komuna-<slug>.ahsanworks.com (vhost + systemd API); /previews/<slug>/ RETIRED (410). Prod needs approval; after deploy remove preview/worktree/branch, verify remote master.
 §
 Komuna reports: verified WIB period; Mondays include Friday + unreported weekend.
 §
@@ -14,4 +14,4 @@ Paragentix: job detail page and modal have distinct purposes; never interchange.
 §
 Food: Obsidian only; near user/home; check GoFood; give main + farther-liked/wishlist backup. Favorite place ≠ liked dish; ✅ liked, ❌ disliked.
 §
-Personal facts also go in Obsidian. Daughter’s badminton: Candra Mandiri Hall, BDS 2, Balikpapan (maps.app.goo.gl/tYunUVK9AR8XwsSs6). Home: -1.233953,116.873545 (maps.app.goo.gl/ZpkD5gATK7ZeMmmb8).
+Personal facts also go in Obsidian. Daughter’s badminton: Candra Mandiri Hall, BDS 2, Balikpapan. Home: -1.233953,116.873545 (maps.app.goo.gl/ZpkD5gATK7ZeMmmb8).
