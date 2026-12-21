@@ -156,6 +156,25 @@ hermes kanban --board <board> complete <task_id> --result "..."
 
 Do **not** run `hermes kanban create --board ...`; argparse treats `--board` as an unrecognized subcommand argument.
 
+Before creating the first card for a project, check whether its board exists. If absent, create a project-level board tied to the real checkout:
+
+```bash
+hermes kanban boards list
+hermes kanban boards create "$B" --name "$NAME" --default-workdir "$REPO"
+hermes kanban --board "$B" create "$TITLE" --workspace "dir:$REPO" ...
+```
+
+The card `--priority` argument is an **integer tiebreaker**, not a semantic value. Use values such as `10`; `--priority high` is invalid. Product-level values such as `high|mid|low` belong in the card body.
+
+After creating a card, dispatch and verify actual execution rather than inferring it from successful creation:
+
+```bash
+hermes kanban --board "$B" dispatch
+hermes kanban --board "$B" list
+```
+
+When the user asks to implement a closely coupled change set “in one go,” prefer one coherent goal-loop card if schema, UI, and deployment must land atomically. Put exact verification, deployment, public E2E, and commit/push expectations in its body. Split only when independent workspaces are safe or runtime evidence shows the card is too broad.
+
 Status-transition commands are specific:
 
 - There is no generic `retry` subcommand.
