@@ -41,6 +41,12 @@ Prefer component/browser interaction tests. Source-text assertions are a fallbac
 
 See `references/shared-entity-selector-staleness.md` for the diagnosis, minimal shared-store fix, and regression recipe.
 
+## Grouped inline creation
+
+When list, matrix, or Kanban groups need direct creation, reuse the canonical scoped create path, derive persisted defaults from existing group/drag mappings, and keep group shells visible when empty. Preserve retry text on failure and refresh canonical state after success.
+
+See `references/grouped-inline-create-controls.md` for the compact implementation and verification pattern.
+
 ## Searchable chat-history collections
 
 When converting a single-thread chat drawer into multiple durable threads, first verify whether transcripts are persisted or only an upstream session ID exists. Search over message bodies requires durable local message storage; make that contract change explicit. Use project/tenant-scoped server search, stable `(updated_at, id)` cursor pagination, stale-request protection, and restoration through the original upstream session. Route every New chat entry point through one complete reset function and create the durable thread on first send to avoid empty history rows.
