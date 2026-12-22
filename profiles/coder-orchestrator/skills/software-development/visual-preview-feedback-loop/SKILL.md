@@ -124,6 +124,18 @@ Use combobox semantics (`role="combobox"`, associated label, `aria-expanded`, `a
 
 Update tests and browser harnesses to reflect displayed labels rather than internal IDs. Scope option queries to the named listbox because unrelated native selects elsewhere on the page also expose `option` roles. Target the input explicitly as `getByRole('combobox', {name: ...})`; a broad label query may ambiguously match a similarly named listbox. When public tenant labels differ from fixtures, fetch/use live authorized labels for E2E selection instead of hard-coding stale names. Verify the exact public flow: open sidebar, focus combobox, type a partial label, select the filtered option, and prove tenant-scoped content changes.
 
+### Compact date strips and paged selection
+
+Treat the strip's visible date range, the explicitly selected date, and the real current day as three separate states:
+
+- Keep a non-null **view anchor** that determines which 5–7 dates are rendered.
+- Keep **selection nullable**. Previous/next range navigation moves only the view anchor and clears selection, so no date remains visually active merely because it anchors the new range.
+- Render the **today marker independently** of selection (for example, a subtle corner dot). Today may be marked without being blue/selected, and a selected non-today date must not inherit the today marker.
+- Clicking a date explicitly selects it and may recenter the view anchor. Use the selected date when present and the view anchor otherwise for loading the visible day's content.
+- Keep compact two-line cards legible by sizing the numeric date line separately and overriding inherited button gaps (`gap-0`, tight line-height) rather than shrinking both lines indiscriminately.
+
+Add a focused interaction check: initial state has exactly one selected date and one today marker; after previous/next navigation there are zero `aria-pressed="true"` date buttons; clicking a visible date restores exactly one selection. Keep the marker accessible with a label/title while avoiding duplicate visible text that crowds the compact card.
+
 ### Grid cards that do not fill their tracks
 
 When a laptop screenshot shows large content-dependent gaps between cards, distinguish an empty grid column from an intrinsically sized child inside a wide occupied track. Measure the grid and card bounding boxes at the reported viewport; similar column origins with varying card widths usually mean the child is shrink-to-fit (commonly a button whose default width does not stretch through an extra wrapper). Prefer the smallest native CSS correction at the shared card selector, such as `width: 100%`, rather than redesigning breakpoints or changing the column count.

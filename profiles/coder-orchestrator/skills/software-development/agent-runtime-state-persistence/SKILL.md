@@ -14,7 +14,7 @@ metadata:
 
 Use when an app embeds an agent runtime (OpenWorker, an agent SDK, an agent CLI wrapped as a child process) and someone asks to replace the local state directory with a database "so this scales", or asks what is needed for horizontal scaling.
 
-## The two domains
+## The state domains
 
 Never answer this as one question. Split it first:
 
@@ -22,8 +22,10 @@ Never answer this as one question. Split it first:
 |---|---|---|---|
 | **Runtime state** | sessions, turn journals, checkpoints, pending interruptions, provider credentials, agent revisions | the runtime | public SDK/service API only |
 | **Application state** | run records, event log, approval decisions, artifacts, tenant/user ownership, idempotency keys, audit | your app | your database |
+| **Working state** | scratchpad notes, active plan/tasks, compacted facts, artifact references | the app's agent run engine | scoped tools and application database |
+| **Durable user memory** | explicit user/project facts with provenance, confidence, and lifecycle controls | the application | explicit memory APIs/tools |
 
-The app stores runtime *identifiers* (a session reference), never runtime tables.
+The app stores runtime *identifiers* (a session reference), never runtime tables. Do not collapse working state into chat history or durable user memory: scratchpad data is temporary, private to its run/session scope, quota-bound, and retained only by policy. Promotion from scratchpad to durable memory must be explicit and auditable.
 
 ## Where the scaling blocker actually is
 
@@ -74,6 +76,7 @@ Do not present an unverified "just point it at Postgres" as the fix.
 
 ## Supporting files
 
+- `references/database-backed-agent-workspace.md` — schema, scratchpad contract, context compaction, artifacts, delegation boundaries, and verification for a full agentic workspace.
 - `references/runtime-store-probe.md` — full worked probe: exact failure signature, the control run that isolates the variable, how each easy explanation was ruled out, and the cleanup checklist.
 - `scripts/capture-child-stderr.sh` — drop-in wrapper to interpose between the SDK and the runtime binary it spawns.
 
