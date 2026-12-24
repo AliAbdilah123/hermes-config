@@ -125,6 +125,23 @@ saturated accent fill and reads as the most clickable thing on screen. Add
 Gate detail-pane footer actions on real selection state (`disabled = !selected`), not just on
 whether the handler would no-op, and assert both the `disabled` property and the computed style.
 
+## Single-choice controls with multiple pressed options
+
+When several options in a supposedly single-choice group appear pressed, inspect the persisted option values before changing React or CSS. A predicate such as `selected === level.value` correctly highlights every label when duplicate values were saved. Repair the affected data, enforce unique values at the shared save boundary, preserve valid custom scoring, and verify the public DOM has exactly one `aria-pressed=true` option.
+
+See `references/duplicate-ordinal-option-values.md` for the diagnosis, normalization decision, and regression check.
+
+## Pressed-state controls that work but look inert
+
+When a criterion, segmented option, filter pill, or toggle updates `aria-pressed` but appears impossible to select:
+
+1. Inspect the live element after clicking. If `aria-pressed="true"` changes and no request should occur until a separate submit action, state handling is working; the missing contract is visual feedback.
+2. Check whether a refactor retained state selectors such as `aria-pressed:border-primary`, `aria-pressed:bg-primary/10`, and `aria-pressed:text-primary`. A generic outline button does not automatically style `aria-pressed`.
+3. Write the regression test before the fix: click the option, assert `aria-pressed="true"`, assert selected-state classes or computed styles are present, and assert no API call occurred prematurely.
+4. After deployment, verify both computed selected styling and the later submit request. Do not mistake “no network request on selection” for failure when selection is intentionally local.
+
+This commonly appears after simplifying card markup: behavior tests that assert only `aria-pressed` pass while users see no change. Treat visible state as part of the interaction contract.
+
 ## Missing interactive affordances (cursor, hover)
 
 "Clicking works but the pointer never changes" is almost never a per-component bug — it means the

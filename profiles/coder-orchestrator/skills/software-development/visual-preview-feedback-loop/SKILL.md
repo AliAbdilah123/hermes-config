@@ -61,6 +61,21 @@ For mobile hero simplification, verify at the breakpoint that the carousel is ab
 
 Before declaring a visual preview ready, capture fresh screenshots from the **exact public URL** at the requested desktop and mobile widths and inspect the pixels, not only DOM assertions.
 
+**Authenticated mobile screens are the common case and the bundled probe cannot do them.** `scripts/cdp-dom-probe.mjs` is anonymous and returns no image. For any route behind a session use `scripts/cdp-auth-mobile-probe.mjs`: it injects a session cookie, applies real `Emulation.setDeviceMetricsOverride({ mobile: true })`, writes a PNG, and reports `scrollWidth` vs `clientWidth`, per-element bleed, and every tap target under 44 px. Get the cookie over plain HTTP, no browser needed:
+
+```
+curl -c /tmp/jar -H 'Content-Type: application/json' \
+  -d '{"email":"e2e'$(date +%s)'@example.com","password":"password 123"}' $BASE/api/auth/register
+COOKIE=$(awk '$6=="gg_session"{print $6"="$7}' /tmp/jar | tail -1)
+node scripts/cdp-auth-mobile-probe.mjs "$BASE/today?v=1" 390 844 /tmp/m.png "$COOKIE"
+```
+
+Registering a throwaway account through the public API is usually the fastest way to a data-backed authenticated screen; seed the rows you need with the same cookie jar so the screenshot shows a realistic list instead of an empty state, and label the account as a test account in the report.
+
+**Never fake a mobile viewport with a CSS-narrowed `<iframe>`.** An iframe pinned to `375px` does report `innerWidth: 375` and its `contentDocument` measurements are valid, but the outer page is still desktop-width, so the screenshot renders the desktop layout at desktop scale and any vision review of it describes the wrong screen — in practice it reports desktop-only chrome and "clipped" panels that do not exist on the device. Iframe-plus-`contentDocument` is fine as a fast geometry check; for *pixels*, use device-metrics emulation or a real phone.
+
+**Attribute findings before fixing.** A vision pass on a correct mobile shot still mixes new defects, pre-existing ones from untouched components, and inventions. Map each finding to the component that owns it; fix what the task covers and name the leftovers explicitly as pre-existing rather than silently absorbing them into the change.
+
 **Screenshots are advisory; measurements decide.** A vision model routinely invents elements that are not on the page, misreads a state as "still enabled", and misses real clipping. When a screenshot review contradicts what you believe the DOM does, settle it with measurement before editing CSS — `scripts/cdp-dom-probe.mjs` is a dependency-free CDP probe (Chromium + Node 22, no playwright/puppeteer install):
 
 ```
@@ -252,6 +267,22 @@ For every completed implementation, rebuild and restart or republish the actual 
 When a user says the current app still looks unchanged, first compare the live HTML and loaded asset hashes with the latest build. If they differ, deploy/restart the existing implementation before making more source edits. For static SPAs, publish fresh build output to the active document root and verify public HTML references the new hashed assets; use a unique cache-busting URL for CDN/browser caches. For process-backed applications, restart the owning service and verify readiness before browser QA.
 
 End visual implementation reports by distinguishing source/build, restart or publication, and exact running-app verification. If any boundary is pending, label it pending rather than “implemented” or “done.”
+
+## Compact checklist rows with default-aware quick actions
+
+When refactoring repeated, fully expanded logging cards into a compact checklist, separate the common path from customization:
+
+- Keep rows collapsed by default and make the row expander an explicit accessible button with `aria-expanded`; do not wrap the whole card in a link or button when it contains other controls.
+- Replace low-value secondary prose or configuration metadata with labeled chips that show the effective defaults users are about to submit (for example, `Khushuk: Good`, not merely `Good`). Resolve each chip from the configured default value to its human-readable level label.
+- Put a per-row quick action outside the collapsible panel. Its accessible name must include the todo title, and activating it must not toggle or expand the row. **Hide it while the row is expanded** (or relabel it) — the expanded panel already carries the full log action, and two same-verb buttons ("Log defaults" + "Log <title>") on one card read as a duplicate rather than a shortcut.
+- Quick logging submits all configured criterion defaults plus only the remaining repetition progress, where repetitions apply. Guard double activation synchronously, reload after success, and never delete or replace existing logs until every replacement write succeeds.
+- **Decide replace-vs-append per log kind, and mirror the existing full-submit semantics.** A default quick action that is a shortcut for "log this criterion today" must replace the same day's entry for each criterion (post the new value, then delete the superseded same-day rows, and only after all writes succeed) — appending blind duplicates the criterion rows and inflates the history. Other days' entries are history and must never be touched. If the existing Submit path already does this, copy its rule instead of writing a simpler `POST` loop.
+- Make the expanded history legible: each row needs the criterion name and its level label (`Khushuk: Good`), not a bare `Logged +2`, because several rows with identical numeric values are otherwise indistinguishable from a duplicate submission.
+- Expand only for customization: criterion controls, optional note, the full log action, current-day history, and undo belong inside the panel.
+- Keep title and progress in shrink-safe siblings (`min-width: 0` for the title region; fixed-width progress/action region) so long titles cannot vertically fragment counts or push actions off-screen.
+- Test the collapsed state, labeled chips, non-expanding quick action, exact default payloads, remaining-repetition behavior, double activation, failed-write preservation, expanded customization, and mobile overflow. A screenshot alone does not prove event isolation or write safety.
+
+This pattern is preferable when most entries use defaults and customization is exceptional: optimize the default path to one tap without hiding the meaning of that tap.
 
 ## Communication
 
