@@ -163,6 +163,8 @@ Treat screenshot findings as test failures: revise the same preview, rebuild, re
 
 When implementing from supplied static design HTML, compare both what the reference contains and what it deliberately omits. Library defaults and previously useful widgets can become fidelity defects even when functional. For graph/map/canvas surfaces:
 
+When a hierarchical mind map mixes unrelated paths, first inspect the layout algorithm: independent row counters per depth do not reserve a subtree's vertical span. Prefer a dependency-free post-order tidy-tree layout for ordinary trees—leaves consume global vertical slots, parents center between their first and last direct child, sibling ordering is stable, and unplaced/cyclic nodes are guarded. See `references/tidy-tree-mindmap-layout.md` for the algorithm and focused invariants.
+
 1. Search the reference artifact for minimaps, zoom controls, filters, inspectors, and overlays before retaining implementation equivalents.
 2. Render the exact data-backed public route; empty-state or local-fixture screenshots can miss overlays that obscure real nodes.
 3. Inspect edge containment after auto-fit. A successful fit can still leave nodes or handles against the boundary when overlays consume viewport space.

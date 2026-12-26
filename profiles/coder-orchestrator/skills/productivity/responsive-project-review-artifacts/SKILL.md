@@ -116,6 +116,7 @@ The deliverable is long-form; keep it scannable with a sticky TOC, numbered sect
 
 ## Supporting References
 
+- See `references/cross-product-feature-absorption.md` when one existing product should absorb capabilities from another; it covers Keep/Absorb/Reject mapping, target-model reuse, three distinct interactive prototypes, recommendation discipline, metric consistency, and implementation gating.
 - See `references/qa-notes-to-improvement-plan.md` when stakeholder QA notes mix successful checks, questions, disabled controls, empty data, confirmed defects, and roadmap ideas; it covers evidence classification, minimum plan shape, and verification targets.
 - See `references/open-design-vps-artifact-retrieval.md` when an authenticated OpenDesign URL is backed by a project stored on the same VPS; it covers `OD_DATA_DIR`, canonical artifact paths, conversation verification, and stale Next.js cache pitfalls.
 - See `references/static-shell-backend-runtime-audit.md` when a deployed static frontend returns 200 but API-backed flows fail; it covers proxy/upstream/service tracing, bootstrap cycles, and conservative readiness classification.
