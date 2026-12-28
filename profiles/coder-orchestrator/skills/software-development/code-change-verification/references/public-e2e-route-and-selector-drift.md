@@ -12,6 +12,20 @@ Use this when a deployed change passes local tests/builds but the repository's p
 6. In an ad-hoc browser probe, apply the canonical suite's expected-error exclusions (for example, the initial unauthenticated session request returning 401). Otherwise a valid authentication bootstrap can be misreported as a browser regression.
 7. After restarting a service, do not treat `systemctl is-active` as readiness. Poll the local health endpoint with a bounded retry, then verify the public health endpoint and deployed asset fingerprint before browser acceptance checks.
 
+## Extending a shared multi-account loop with a new feature flow
+
+Public E2E scripts are usually one loop over N accounts doing a cross-product of role checks. Adding a feature means adding one `if(username===...)` block, not a second script.
+
+- Anchor the block on a single named account (for example the one cashier whose tenant you control), never on a role, or it runs N times and pollutes state.
+- Make the fixture unique per run (`E2E Guest ${Date.now()}`) and clean up your own record, so reruns against a shared dev database stay idempotent.
+- Prove the full lifecycle the user asked for, then prove the *negative* space: the deleted record is gone from the list but still present in the audit/ledger page. Deletion is only verified by both halves.
+- Assert on rendered text, not on the API's enum casing. A badge rendered through `action[0].toUpperCase()+slice(1)` matches `Create`, not `create`; an exact-text assertion on the raw value fails against a perfectly good UI. When a text assertion fails, screenshot/DOM-read the cell before touching product code.
+- Keep the new block's own `page.goto` to any secondary route (history, ledger) and re-assert its table there; a dialog assertion does not transfer across navigation.
+
+## Base URL may be a retired path-prefix route
+
+A project can migrate from `dev.ahsanworks.com/projects/<slug>/` to `dev-<slug>.ahsanworks.com` while the E2E script still defaults to the old one. Probe both candidates (`curl -o /dev/null -w '%{http_code}'`), run with the override (`POS_E2E_URL=... npm run test:e2e:public`), and report the stale route as a separate finding. Do not edit nginx or product routing mid-verification unless the user asked for it — the acceptance target is the URL that returns 200.
+
 ## Hidden duplicates, not stale selectors
 
 When an assertion helper fails with `locator resolved to hidden` but a manual probe shows the text on screen, the selector is fine and the *helper* is wrong: `.first()` grabbed an earlier hidden copy (hover tooltip, `aria-hidden` shadow copy, closed drawer).

@@ -1,41 +1,75 @@
-# Duplicate ordinal values make multiple options look selected
+# Duplicate ordinal option values: allow or normalize?
 
 ## Trigger
 
-Use this check when a supposedly single-choice group highlights several or every option at once.
+A single-choice group (criterion levels, score labels, rating scales) either highlights
+several options at once, or a user asks for levels that legitimately share one numeric
+value ("all five prayer slots are worth 1 point").
 
-## Root cause pattern
+## Two opposite product contracts — decide before editing
 
-A renderer often uses value equality:
+Do not assume duplicates are a data bug. Ask, or read the requirement:
+
+| Contract | When | Fix |
+|---|---|---|
+| **Unique values** | Values are ordered ranks / a scale with distinct scores | Normalize or reject at the shared save boundary |
+| **Duplicates allowed** | Values are *points*, labels are the real identity | Make selection identity index-based; stop normalizing |
+
+`frontend-ui-state-debugging` was written for the first contract. A later session on the
+same product **reversed** it after the user asked for shared point values — the
+uniqueness normalization was removed. If the user says "levels can have the same score",
+the second row applies and the normalizer is the bug.
+
+## Root cause when multiple options look selected
+
+The renderer compares by value:
 
 ```tsx
 aria-pressed={selected[criterion.id] === level.value}
 ```
 
-When multiple persisted labels share one value, every matching button appears selected. This is a data-integrity issue, not primarily CSS or component-state drift.
+With duplicate values every matching option highlights. That is a **selection-identity**
+bug, not CSS and not state drift.
 
-## Diagnosis
+## Minimal fix for the duplicates-allowed contract
 
-1. Read the actual selection predicate.
-2. Inspect the exact API or persisted option payload for the affected record.
-3. Compare labels and values; duplicate values confirm the cause.
-4. Trace create/edit requests to the shared save boundary where duplicates entered storage.
+Selection key becomes the array index, not the value:
 
-For SQLite JSON fields, query the affected row and inspect both the default value and serialized levels.
+```tsx
+const [selected, setSelected] = useState<Record<string, number>>(...); // criterionId -> levelIndex
+aria-pressed={selected[criterion.id] === levelIndex}
+```
 
-## Minimal durable fix
+Three follow-ons, all small:
 
-- Repair the affected persisted data so every ordinal option has a unique value.
-- Enforce uniqueness at the shared save boundary, covering every create/edit caller.
-- Preserve already-unique custom scores.
-- If duplicates exist and product semantics are ordered categories, normalize deterministically by display order to `1..n`; otherwise reject with a clear validation error.
-- Keep the default value valid. If duplicates made the intended default ambiguous, preserve the first matching option only when that rule is explicit; otherwise require user choice.
+1. **Default radio.** `defaultValue === level.value` also highlights every duplicate.
+   Add an explicit marker on the option (`isDefault?: boolean`) chosen by index, and
+   resolve default index as `isDefault` → `value === defaultValue` → `0`.
+2. **React keys.** `key={level.value}` collides. Use `key={levelIndex}`.
+3. **Log note encoding.** If a log references its option by value only, two duplicate
+   options are indistinguishable after reload. Append the index *only when the criterion
+   actually has duplicate values*, so legacy notes keep parsing:
 
-Do not switch identity to labels or array indexes: labels are editable and indexes can change. Logs and analytics should continue to use stable persisted values.
+   ```ts
+   const levelNote = (c, i) =>
+     `criterion:${c.id}${c.levels.filter(l => l.value === c.levels[i]?.value).length > 1 ? `:${i}` : ''}`;
+   ```
 
-## Regression and delivery checks
+   Parse with `/^criterion:(.+?)(?::(\d+))?$/` and fall back to value lookup.
 
-- Save five labels all carrying value `1`; assert read-back values are `1,2,3,4,5`.
-- Assert valid unique custom values remain unchanged.
-- Run focused and full checks, then read back repaired runtime data.
-- After deployment, verify exactly one option has `aria-pressed=true` in the public UI.
+Keep log payload `value` as the numeric points; the index is presentation identity only.
+
+## Regression checks
+
+- Save five labels all carrying value `1`; read back `1,1,1,1,1` (no renumbering).
+- Click the second duplicate option; assert only it has `aria-pressed=true`.
+- Click its default radio; assert exactly one radio is checked.
+- Log it; assert the note carries the `:index` suffix and the payload still carries `value`.
+- Assert no React duplicate-key warning in the console output.
+- Keep a test that legacy value-only notes still resolve to the right label.
+
+## Related trap
+
+Over-logging is a separate contract from duplicate values: when a todo has N required
+repetitions but more than N logged units, the card may show `5 / 3`. Cap per-todo
+contributions when building aggregates, not in the stored logs.

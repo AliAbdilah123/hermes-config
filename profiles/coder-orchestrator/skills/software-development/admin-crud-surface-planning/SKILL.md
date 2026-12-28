@@ -61,6 +61,22 @@ When built-in roles, policies, catalogs, or settings are templates, do not model
 
 See `references/template-to-tenant-copy-model.md` for the implementation and acceptance checklist.
 
+## Capability-gated CRUD with an immutable ledger
+
+Applies to managed records whose *history* is the point: reservations, bookings, waits, holds, assignments. The record is deletable; its trail is not.
+
+- Store the record and its audit trail in dedicated canonical tables, **not** in a whole-state JSON blob that the app rewrites wholesale. A blob cannot express "this row is immutable" and loses events on every concurrent write.
+- Record the actor server-side from the authenticated session. Never accept `createdBy` / `updatedBy` / `actorId` from the request body — a test that sends a spoofed actor and asserts 201 with the session's identity is the cheapest proof.
+- Enforce immutability in the database (`BEFORE UPDATE`/`BEFORE DELETE` triggers with `RAISE(ABORT, ...)`), not only in handlers. Assert it in a test that attempts a tampered UPDATE and expects a throw.
+- One row per mutation with `action`, `before_json`, `after_json`, and timestamp. Delete writes `action='delete'`, `before=<snapshot>`, `after=NULL` — the deleted record must still be readable in the history page, including its customer name.
+- Model the lifecycle as an explicit transition map, not a status enum: `{Upcoming:['Seated','Cancelled'], Seated:['Completed','Cancelled'], Completed:[], Cancelled:[]}`. Illegal transitions return 409 (not 400), and skipping a stage is a *transition* error, not a validation error.
+- Gate the whole surface on **one capability**, not on role names, and add that capability to each system profile that should have it. Role-name checks (`role==='admin'`) silently exclude custom access profiles that legitimately hold the permission; a test that creates a custom profile with only the new capability and expects 200 is the proof.
+- `/api/<entity>` for list+create, `/api/<entity>/:id` for edit+delete, `/api/<entity>/:id/status` for transitions, `/api/<entity>/history` for the trail. Every route re-checks capability, business scope, and CSRF on mutation — and looks records up by `(id, business_id)` so an ID cannot be moved across tenants (404, not 403).
+- Front-end: a count banner on the operational page (`N active`) opening an accessible dialog is the right shape for "glanceable + manageable". Label the banner with `aria-label` containing the live count — it makes the count itself assertable from a browser test.
+- Every control in a row needs a distinguishing accessible name (`Seat Rina`, not `Seat`); repeated `Edit`/`Delete` buttons across rows are untestable and hostile to screen readers.
+
+See `references/capability-gated-crud-with-immutable-ledger.md` for schema, routes, transition map, and acceptance checks.
+
 ## Reversible status operations
 
 Prefer reversible enable/disable over deletion when records anchor tenant or access history. Keep disabled records visible to authorized administrators while denying normal operational access. Specify whether disabling needs confirmation, what happens if the record is currently selected, and how the list refreshes after mutation.
@@ -93,3 +109,4 @@ When UI approval is required, publish separate plan and design pages. The design
 ## Supporting reference
 
 See `references/admin-management-checklist.md` for the compact inspection and acceptance checklist.
+See `references/capability-gated-crud-with-immutable-ledger.md` for the schema, route table, transition map, validation and acceptance checks for managed records with a retained history.

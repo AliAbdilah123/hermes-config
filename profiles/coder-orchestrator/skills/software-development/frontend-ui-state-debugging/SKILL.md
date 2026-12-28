@@ -127,9 +127,65 @@ whether the handler would no-op, and assert both the `disabled` property and the
 
 ## Single-choice controls with multiple pressed options
 
-When several options in a supposedly single-choice group appear pressed, inspect the persisted option values before changing React or CSS. A predicate such as `selected === level.value` correctly highlights every label when duplicate values were saved. Repair the affected data, enforce unique values at the shared save boundary, preserve valid custom scoring, and verify the public DOM has exactly one `aria-pressed=true` option.
+When several options in a supposedly single-choice group appear pressed, inspect the persisted option values before changing React or CSS. A predicate such as `selected === level.value` correctly highlights every label when duplicate values were saved.
 
-See `references/duplicate-ordinal-option-values.md` for the diagnosis, normalization decision, and regression check.
+**Decide the product contract before fixing — duplicates are not automatically a data bug:**
+
+- *Unique values* (ordered ranks): repair the data, enforce uniqueness at the shared save boundary, preserve valid custom scoring, verify exactly one `aria-pressed=true` in the public DOM.
+- *Duplicates allowed* (labels are the identity, numbers are points): **delete** the normalizer, key selection by array **index**, add an explicit `isDefault` marker (a value-equality radio checks every duplicate), fix duplicate React keys, and encode the index into record notes only when that group actually has duplicates. Keep the stored numeric `value` in payloads.
+
+A later session on the same product reversed this after the user asked for shared point values. Treat "normalize duplicates" and "allow duplicates" as opposite contracts, not as a bug and its fix.
+
+See `references/duplicate-ordinal-option-values.md` for both contracts, the index-identity fix, the note encoding, and the regression checks.
+
+## A "wrong total" may be two adjacent widgets
+
+A user reporting a bad ratio in a header (`56/16`, `129/7`) has usually already read the
+screen correctly — but may be reading two widgets as one fraction. A circular gauge
+rendering its bare **percent** immediately left of a `logged/required` counter produces
+exactly that.
+
+Before touching arithmetic:
+
+1. Compute the ratio from real data first (query the store, or call the authenticated
+   endpoint directly). If the denominator alone is already correct, the formula is fine.
+2. Enumerate every number rendered in that header. An unlabelled integer beside a fraction
+   is a labelling defect, not a math defect.
+3. Fix presentation: give the gauge an explicit suffix (`56%`), not a tooltip.
+
+Querying an authenticated endpoint without the browser is worth the setup — mint a
+throwaway session row, curl it, delete it:
+
+```sql
+-- hash = hex sha256 of a throwaway token; remove the row immediately afterwards
+INSERT OR REPLACE INTO sessions (token_hash,user_id,expires_at,created_at)
+SELECT '<hash>', id, '<now+10min ISO>', '<now ISO>' FROM users WHERE email='<owner>';
+```
+
+```bash
+curl -sS -H 'Cookie: <cookie_name>=<token>' 'http://127.0.0.1:<port>/api/…'
+```
+
+Read the cookie name from server source — guessing it returns a silent `401` that looks
+like an auth bug. Also confirm the *served* bundle contains the new code before concluding
+a fix failed: compare `dist/index.html`'s asset hash against the public `index.html`.
+
+Related trap: keep per-todo capping in the aggregate, not in stored logs. Over-logging
+(`5` logs against `3` required) may legitimately exist in data; only the header total
+should saturate at the requirement.
+
+## Day-based pages must use the client's day
+
+When a user in UTC+8 says "it should already be Monday" while the app still shows Sunday,
+the stored tenant timezone is not the fix. Compute "today" from the browser's IANA zone,
+send it with the request, validate it server-side, fall back to the project zone when it is
+missing or invalid, and keep an explicitly selected date winning over both. Thread the one
+resolved zone through every date-derived path in that request — live-day flag, local clock
+for priority ranges, due-date evaluation, and same-day auto-logging — or the scheduler will
+keep writing rows into the previous day.
+
+See `references/client-local-day-contracts.md` for the client/server shape and the
+regression checks.
 
 ## Pressed-state controls that work but look inert
 
