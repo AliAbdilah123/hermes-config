@@ -108,6 +108,26 @@ Registry components speak shadcn semantic tokens (`bg-background`, `text-muted-f
 `@theme inline` (not plain `@theme`) matters: it keeps the var reference live so a runtime
 `[data-theme=dark]` block on `<html>` recolors everything without a rebuild.
 
+### Token bridging is not enough — strip the registry's own `dark:` classes
+
+Registry files ship `text-black ... dark:text-white` (MagicUI `NumberTicker` is the canonical
+case). Those `dark:` variants compile to `@media (prefers-color-scheme: dark)` — the **OS**
+setting — while the app's theme is a `[data-theme=dark]` attribute. A phone in OS dark mode running
+the app in light theme gets white text on the white card: the value *is* in the DOM and in
+`aria-label`, it just renders invisible. Users report this as "the number is gone" and a vision pass
+on the screenshot agrees, because there is genuinely nothing to see.
+
+After vendoring, `grep -rno 'dark:[a-z:-]*' src/components` and resolve each:
+- `NumberTicker`: drop `text-black dark:text-white` entirely; let the call site's `className` pass
+  `text-foreground` so it follows the app theme.
+- `Dock`: `dark:bg-black` → `bg-card` / `bg-background`.
+- `MagicCard`: `dark:mix-blend-screen` → keep only if intended in both themes.
+
+If the project genuinely wants OS-following dark mode, the fix is the opposite one — resolve
+`[data-theme]` from `prefers-color-scheme` — but never leave two independent dark-mode mechanisms
+live on one app. Regression assert:
+`expect(el.querySelector('[class*="dark:"]')).not.toBeInTheDocument()`.
+
 ## Vendoring rules
 
 - Strip the leading `"use client"` line from every registry file (Next.js-ism; harmless but noise in Vite).

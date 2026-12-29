@@ -87,10 +87,14 @@ See `references/responsive-dense-chart-containment.md` for the CSS, the geometry
 
 ### Browser probe scripts
 
-Keep throwaway Playwright/Chromium probes **inside the project root** (create, run, delete) when
-they `import` playwright. Node resolves `playwright-core` from the script's own location, so a
-probe written to `/tmp` fails with `ERR_MODULE_NOT_FOUND` even though the package is installed and
-cwd is correct. A **dependency-free CDP driver** does not have that constraint — see below.
+Keep throwaway Playwright/Chromium probes **inside the project root** (create, run, delete) when they
+`import` playwright. Node resolves `playwright-core` from the script's own location, so a probe
+written to `/tmp` fails with `ERR_MODULE_NOT_FOUND` even though the package is installed and cwd is
+correct. A **dependency-free CDP driver** does not have that constraint — see below. The third
+escape hatch, when the project has no playwright of its own: import it by **absolute path** from any
+sibling project that does (`import { chromium } from '/home/<user>/projects/<other>/node_modules/playwright/index.mjs'`)
+and pass `executablePath` from `~/.cache/ms-playwright/chromium-*/chrome-linux/chrome`. That keeps the
+probe disposable in `/tmp` with zero installs.
 
 After a frontend deploy, a service worker or CDN edge can keep serving the previous chunk. Confirm
 the public asset listed in the deployed `index.html` actually contains one of your new UI strings
@@ -235,6 +239,62 @@ wiring, token bridge, vendored registry files, component rewrite) rather than re
 
 See `references/interaction-affordance-audit.md` for the probe, the rule, and the answer to
 "why not Magic UI".
+
+## A "missing" value that is actually invisible
+
+"The number disappeared" / "the gauge shows nothing" is a **contrast** bug far more often than a
+render bug. The tell: the surrounding punctuation still renders (`/16 logged` visible, numerator
+blank). One element of a text run vanished — they do not share a colour rule, so look for the colour
+class that only one of them carries.
+
+Probe before editing (a screenshot alone will not distinguish absent from invisible, and a vision
+pass will confidently agree the value is missing):
+
+```js
+const n = document.querySelector('[role=progressbar]')?.querySelector('span[aria-hidden]').firstElementChild;
+JSON.stringify({ text: n.textContent, color: getComputedStyle(n).color,
+                 bg: getComputedStyle(n.closest('[role=progressbar]')).backgroundColor, html: n.outerHTML });
+```
+
+If `textContent` has the value and `color` ≈ the card background, it rendered — you are looking for
+the colour source. Most common source in a Tailwind/registry app: a vendored component hardcoding
+`dark:text-white`, where `dark:` compiles to `@media (prefers-color-scheme: dark)` = **OS theme**,
+while the app's own theme is a `[data-theme]` attribute. OS dark + app light = white on white.
+Reproduce it deterministically instead of guessing from the user's phone settings — Playwright
+`newContext({ colorScheme: 'dark' })` while the app stays light reproduces it every time:
+
+```js
+// before: color rgb(255,255,255) on rgb(255,255,255)  → invisible
+// after fix: color rgb(24,24,27) on rgb(255,255,255)   → visible in BOTH schemes
+```
+
+Fix belongs in the component, not the call site: delete `text-black dark:text-white`, let
+`className` from the call site supply `text-foreground`. Assert the class is gone, not the pixel
+colour, so the test survives a palette change:
+`expect(el.querySelector('[class*="dark:"]')).not.toBeInTheDocument()`.
+See `ui-component-registry-adoption` → "Token bridging is not enough".
+
+Same family, other members: text clipped by `overflow:hidden` + fixed height (probe
+`scrollHeight > clientHeight`), and `opacity: 0` from an animation that never fired (probe
+`getComputedStyle(el).opacity` after settling).
+
+See `references/invisible-value-and-host-verification.md` for the full probe transcript, the
+OS-vs-app theme matrix, the throwaway-session SQL, and the host-mismatch checklist.
+
+## The reported URL may not be the URL serving the app
+
+Before debugging a visual bug reported from a screenshot, confirm the host in the browser bar is
+actually the app. This session's screenshot showed `guide.ahsanworks.com` while the deployed app
+lived at `dev-goal-guide.ahsanworks.com`; the reported host 404'd on every path (falling through to
+the nginx default server) and cost several detours into DNS.
+
+- `grep -rn '<host>' /etc/nginx/projects/` — is there a vhost for it at all?
+- `curl -s -o /dev/null -w '%{http_code}' https://<host>/` and one deep route + one asset.
+- Read the `<script src>` hash from the *reported* host's `index.html` and compare with
+  `dist/index.html`. Different hash or 404 = you are not looking at the deployed build.
+- Fix the bug on the host that is actually deployed, then tell the user the bookmark is stale in the
+  same reply. Do not silently re-point DNS or add a vhost to make the screenshot's URL work unless
+  they ask.
 
 ## Pitfalls
 
