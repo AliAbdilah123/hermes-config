@@ -41,7 +41,10 @@
       },
       "enabled_toolsets": null,
       "workdir": null,
-      "fire_claim": null
+      "fire_claim": {
+        "at": "2026-12-29T09:12:25.302952+00:00",
+        "by": "instance-20260602-0707:361365"
+      }
     },
     {
       "id": "334e4b8c0773",
@@ -63,7 +66,7 @@
       "schedule_display": "0 9 * * *",
       "repeat": {
         "times": null,
-        "completed": 183
+        "completed": 184
       },
       "enabled": true,
       "state": "scheduled",
@@ -71,11 +74,11 @@
       "paused_reason": null,
       "created_at": "2026-06-28T16:55:33.111911+00:00",
       "next_run_at": "2026-12-30T09:00:00+00:00",
-      "last_run_at": "2026-12-28T09:00:35.228859+00:00",
+      "last_run_at": "2026-12-29T09:00:49.571909+00:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": "live adapter send failed: 404 Not Found (error code: 10003): Unknown Channel; live adapter delivery to discord:846741144095686676 failed: 404 Not Found (error code: 10003): Unknown Channel; delivery error: Discord API error (404): {\"message\": \"Unknown Channel\", \"code\": 10003}",
-      "deliver": "discord:846741144095686676",
+      "deliver": "discord:1520834898414403826",
       "origin": {
         "platform": "discord",
         "chat_id": "1520834898414403826",
@@ -87,5 +90,5 @@
       "fire_claim": null
     }
   ],
-  "updated_at": "2026-12-29T09:00:44.978994+00:00"
+  "updated_at": "2026-12-29T09:12:25.303918+00:00"
 }
