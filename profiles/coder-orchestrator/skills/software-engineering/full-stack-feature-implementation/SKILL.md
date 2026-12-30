@@ -7,7 +7,7 @@ description: Implementing real features in an existing full-stack project, espec
 
 Use this skill for full-stack delivery backed by execution evidence.
 
-Core references: [artifact fidelity](references/canonical-frontend-artifact-fidelity.md), [account migrations](references/account-scoped-data-migrations-and-coupled-release.md), [Supabase baseline](references/supabase-empty-test-project-baseline-reconstruction.md), [single-membership tenancy](references/single-membership-tenancy-migrations.md), [split-store tenant bootstrap](references/tenant-bootstrap-across-split-stores.md), and [editable slugs](references/editable-slug-vs-name-derived-routes.md).
+Core references: [artifact fidelity](references/canonical-frontend-artifact-fidelity.md), [account migrations](references/account-scoped-data-migrations-and-coupled-release.md), [Supabase baseline](references/supabase-empty-test-project-baseline-reconstruction.md), [tenancy](references/single-membership-tenancy-migrations.md), [split-store bootstrap](references/tenant-bootstrap-across-split-stores.md), [editable slugs](references/editable-slug-vs-name-derived-routes.md), [product rename](references/product-rename-sweep.md).
 
 ## Focused verification references
 

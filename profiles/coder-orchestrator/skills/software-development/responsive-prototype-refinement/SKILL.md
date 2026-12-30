@@ -208,6 +208,28 @@ Keep ordinary bookable-session test fixtures safely in the future while preservi
 
 See `references/session-detail-simple-product-package-picker.md` for the full state, payment-return, remaining-voucher count, responsive layout, persistence, visual-border, and verification matrix.
 
+## Date-strip navigation and per-day completeness
+
+When feedback says "make the nav buttons the same size but a different colour" and "show
+how complete each visible date is", treat those as two separate constraints: keep the
+tile **box** identical (one equal-column grid) and change only fill/border/icon weight,
+because an arrow styled like a day card reads as an empty day slot. Show per-day
+completeness as a thin bar under the date — fill only when work is due, zero visibly
+empty (never floored to a minimum width), inverted to white on the selected solid tile,
+with the exact count in `title` and a plain date in `aria-label`. Compute the counts
+server-side and ride them along in the response the page already fetches rather than
+adding a parallel summary endpoint; a second request per date change breaks existing
+`toHaveBeenCalledTimes` test stubs and doubles page traffic. Move shared completion
+helpers into one module usable by both the API and the SPA so the bar and the card can
+never disagree. When the same feedback also converts a header counter into a progress
+bar, stack count over bar, drop the label word from visible text but keep it in the
+accessible name, and reuse the strip's track/fill treatment. Verify with
+`getBoundingClientRect` measurements (uniform tile sizes, fill pixel widths versus
+`done/due`) instead of trusting a vision description of small UI. See
+`references/date-strip-progress-and-fetch-shape.md` for the grid recipe, the shared-helper
+TypeScript generics, the hand-rolled-router route-ordering trap, and the exact browser
+probe.
+
 ## Pitfalls
 
 - Letting hidden or stale package selection keep the main action checkout-oriented after an owned product is selected.
@@ -223,10 +245,14 @@ See `references/session-detail-simple-product-package-picker.md` for the full st
 - Treating a desktop deprecation as permission to redesign mobile.
 - Claiming the entire suite passed when only focused source assertions ran.
 - Implementing production changes from prototype feedback without explicit approval.
+- Styling navigation arrows identically to adjacent day/card tiles so they read as empty slots.
+- Flooring a 0% progress fill, or folding the exact count into `aria-label` and breaking accessible-name selectors.
+- Adding a second summary request for data the current endpoint could already return.
 
 ## References
 
 - `references/pos-touch-layout-and-modal-forms.md` — exact-viewport POS layout checks, long-press menu semantics, table multi-selects, accessible modal lifecycle, and expandable line-item records.
 - `references/mobile-sidebar-dynamic-viewport.md` — diagnose `100vh` browser-chrome clipping, apply the minimal `100dvh` fallback pattern, and verify bottom controls geometrically at fold/tablet viewports.
 - `references/detail-column-with-mobile-preservation.md` — concrete selected-session calendar pattern and verification checklist.
+- `references/date-strip-progress-and-fetch-shape.md` — equal-size week-nav tiles, per-day completeness bars, reusing the existing day endpoint for a 7-day `week` array, shared completion helpers, and the `getBoundingClientRect` verification probe.
 - `references/session-detail-simple-product-package-picker.md` — checkout-consistent vertical Simple product selection, capped horizontal package recommendations, empty states, and focused verification matrix.

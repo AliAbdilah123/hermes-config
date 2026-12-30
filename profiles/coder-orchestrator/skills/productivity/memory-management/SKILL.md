@@ -39,21 +39,29 @@ Use this skill when a task asks to remember something durable, when a memory wri
    - Append to an appropriate existing person/profile note when discoverable instead of scattering one-fact notes. Preserve source links for locations and other externally referenced facts.
    - Report each destination separately: saved, or pending setup.
 
-5. **If capacity is tight, consolidate before adding.**
+5. **If capacity is tight, consolidate before adding — and do the arithmetic first.**
    - Look for entries in the same class and replace them with a single compact aggregate entry.
    - For channel/project mappings, prefer one semicolon-separated line rather than one entry per channel.
    - Remove the superseded individual entries immediately after confirming the aggregate entry contains their meaning.
+   - **Budget the batch before sending it.** The limit is checked on the *final* state, so one call must both free space and add the new entry. Compute `len(new_entry) - (chars_freed_by_replacements)` and require the current usage plus that delta to land under the limit. Eyeballing "this feels shorter" is what burns attempts.
+   - The cheapest reliable lever is deleting/compressing a long, low-value entry (verbose path lists, restated defaults) rather than nibbling a few characters off five entries.
 
-5. **Retry the intended memory write or verify it was included in the consolidation.**
+6. **Treat a locked memory tool as a scheduling problem, not a retry problem.**
+   - After a few failed consolidation attempts in one turn the tool refuses further calls and tells you to try next turn. There is no workaround within that turn.
+   - Consequence: the fact is lost unless you carry it forward. Either write it somewhere it will surface again (a `references/` file under the relevant skill, which is durable and unlimited in size) or note in your reply that the memory entry is pending.
+   - Never let an important environment fact die just because the memory store was full — the skill library has no character budget.
+
+7. **Retry the intended memory write or verify it was included in the consolidation.**
    - If the new fact is already included in the replacement aggregate, no separate add is needed.
    - Check the returned usage and entries for duplicate/stale facts.
 
 ## Pitfalls
 
 - **Do not treat a full memory store as a reason to skip saving a user-requested durable fact.** Consolidate first, then save.
+- **Do not fire single-entry adds at a near-full store and hope.** Four consecutive rejected `memory` calls in one turn is the tool telling you the batch was never sized; do the arithmetic (step 5) and resend as one batch.
 - **Do not preserve duplicate individual entries after creating an aggregate.** They waste scarce memory and can conflict if edited later.
 - **Do not save session narratives.** Save the reusable default or preference, not the story of how it was discovered.
-- **Do not use memory for procedures.** Workflows and reusable techniques belong in skills.
+- **Do not use memory for procedures.** Workflows and reusable techniques belong in skills. If a fact is dropped because of capacity, the skill `references/` directory is the fallback home — it is durable, unlimited, and loaded on demand.
 
 ## References
 

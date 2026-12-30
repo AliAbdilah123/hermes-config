@@ -20,17 +20,17 @@
       "schedule_display": "0 2 * * *",
       "repeat": {
         "times": null,
-        "completed": 184
+        "completed": 185
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-06-28T16:43:05.667937+00:00",
-      "next_run_at": "2026-12-30T02:00:00+00:00",
-      "last_run_at": "2026-12-29T02:01:39.089155+00:00",
-      "last_status": "error",
-      "last_error": "RuntimeError: HTTP 503: [502]: wreq-js unavailable (wreq-js is missing and the on-demand install failed (npm error A complete log of this run can be found in: /home/ubuntu/.npm/_logs/2026-12-29T02_01_38_316Z-debug-0.log) \u2014 install it manually: cd \"/home/ubuntu/.9router/runtime\" && npm install wreq-js@^3.3.0) \u2014 install the ",
+      "next_run_at": "2026-12-31T02:00:00+00:00",
+      "last_run_at": "2026-12-29T09:12:50.542153+00:00",
+      "last_status": "ok",
+      "last_error": null,
       "last_delivery_error": null,
       "deliver": "local",
       "origin": {
@@ -41,10 +41,7 @@
       },
       "enabled_toolsets": null,
       "workdir": null,
-      "fire_claim": {
-        "at": "2026-12-29T09:12:25.302952+00:00",
-        "by": "instance-20260602-0707:361365"
-      }
+      "fire_claim": null
     },
     {
       "id": "334e4b8c0773",
@@ -90,5 +87,5 @@
       "fire_claim": null
     }
   ],
-  "updated_at": "2026-12-29T09:12:25.303918+00:00"
+  "updated_at": "2026-12-30T02:00:18.971843+00:00"
 }
