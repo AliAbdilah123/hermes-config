@@ -61,6 +61,21 @@ Determine whether the message reached Hermes, whether it was dropped by platform
    - State exactly which evidence was found: config entry, inbound log present/absent, response send present/absent, restart timing.
    - If the old message was filtered before ingestion, tell the user to repost/reply now that routing is fixed; Hermes cannot retroactively process a message it never received unless you manually reconstruct and run the request.
 
+## Threads start blank on purpose (session scoping)
+
+- Discord/Telegram-topic/Slack threads are keyed per thread
+  (`agent:main:<platform>:thread:<id>`), so a **new thread = a new session** with
+  no memory of the parent channel. That is correct behavior — do not hunt for a
+  config that makes the parent transcript leak in; there isn't one.
+- Levers, in order: reply to a message (backfills surrounding channel context via
+  `reply_target`), or stop auto-threading the channel
+  (`discord.no_thread_channels`, or `free_response_channels` = no mention + no
+  thread), or set `display.busy_input_mode: steer` for messages sent *while* a run
+  is in flight. Details + code map: `references/discord-session-scoping-and-context.md`.
+- Platform config lives at the **top level** of `config.yaml` (`discord:`,
+  `telegram:` …), not under `gateway.platforms` — reading the latter returns `{}`
+  and makes a configured platform look empty.
+
 ## Restarting the right gateway (traps)
 
 - **You cannot restart the gateway you are running inside.** `systemctl --user restart hermes-gateway-<profile>.service` returns "Blocked: cannot restart or stop the gateway from inside the gateway process", and `nohup`/`setsid`/`systemd-run --on-active` wrappers are refused for the same reason. The block inspects the *command text*, so write the restart into a script file and run the script — that is the reliable escape hatch:
@@ -135,3 +150,4 @@ PY
 - `references/provider-error-after-inbound.md` — case note: message delivered fine, bot replied "model provider failed after retries". Router optional-dep failure → dead combo upstreams → `model.default` swap. Includes the per-member curl enumeration table and the cron damage found alongside.
 - `references/discord-linked-message-nonresponse.md` — compact case note for diagnosing a Discord message link that never appeared as an inbound gateway event.
 - `references/discord-parent-channel-project-context.md` — resolve “this project” from a Discord thread's parent channel before asking for clarification.
+- `references/discord-session-scoping-and-context.md` — why a new thread starts blank (session-key rules), the reply / `no_thread_channels` / `busy_input_mode: steer` levers, and the adapter-to-config code map.
